@@ -7,6 +7,27 @@ floors (the game does not say so); the journey home has four checkpoints - a fas
 a denser meteoroid field, a fire level, and a steered parachute descent to Cape Canaveral over real NASA images.
 A mistake restarts the checkpoint where it happened. Version 1 is in the git history.
 
+## Version 5 (`v5.html`) - five missions
+
+A separate page built on version 4 (`data-v="5"`); earlier versions are unchanged. It is also listed in the site's
+Videogames section, where `videogames/lunar-rover/` forwards to this page (the game's files are not duplicated).
+
+* Five missions. Completing one starts the next from zero on the Moon. The return window shrinks - 30, 25, 20, 16,
+  12 minutes - and on the way home meteoroids and red zones get faster (x1, 1.2, 1.4, 1.65, 1.9), more numerous
+  (x1 to 1.6) and more often aimed at the ship (x1 to 2); the wind over Florida grows (x1 to 2.8) and the landing
+  ring shrinks from 450 m to 250 m. Mission 1 is as easy as version 4. The mission number passes from one game to
+  the next through `sessionStorage` only: a missed window offers the same mission again, a manual reload starts
+  from mission 1.
+* The journey: the field is almost twice as wide and high (60 x 32 instead of 32 x 18) and the ship moves faster
+  in it; Space or the up button speeds the crossing up (to x2.7), the down button slows it (to x0.45), and what
+  comes at the ship speeds up or slows down with it - the meteoroid crossing takes 16 to 93 s instead of a fixed 42.
+  Under the parachute Space is a x3 boost, turning and climbing are quicker. All of this is invented: a real ship
+  coasts, and a capsule under parachutes cannot accelerate.
+* Tests: a pilot with full knowledge crosses both fields in every mission; one that reacts only 0.75 s before an
+  impact, sideways only, crossed the meteoroids 5 times in 5 in mission 1, 4 in 5 in mission 3 and never in
+  mission 5 (measured before the top difficulty was lowered slightly). No person has played missions 2 to 5.
+* The "give up" button is no longer shown on the end screen.
+
 ## Version 4 (`v4.html`) - veins, a return window, Houston on the radio
 
 A separate page built on version 3 (`data-v="4"`); versions 2 and 3 are unchanged.
