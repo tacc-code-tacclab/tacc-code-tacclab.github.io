@@ -40,8 +40,27 @@ button,input,textarea{font:inherit;color:inherit}
 
 <header class="testa">
   <h1>Mimimmi</h1>
-  <p>Coloured stones on a plane. The only law is a <strong>table of attractions drawn at random</strong>: how much each colour pulls or pushes every other. No rule tells them to copy, divide or grow. The rules change at random at every epoch and <strong>the game stops when self-replication appears</strong>.</p>
+  <p>Coloured stones on a plane. The only law is a <strong>table of attractions drawn at random</strong>: how much each colour pulls or pushes every other. No rule tells the stones to copy, divide or grow. At every epoch the program tries new rules and <strong>the game stops when self-replication appears</strong>.</p>
 </header>
+
+<style>
+.scopo{max-width:1180px;margin:0 auto;padding:14px 20px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.scopo>div{border:1px solid var(--bordo);border-radius:6px;padding:12px 16px;background:var(--lastra)}
+.scopo h2{font-family:var(--display);font-weight:700;font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;margin:0 0 6px;color:var(--tenue)}
+.scopo p{margin:0;font-size:.95rem;max-width:62ch}
+.scopo .avviso{border-color:var(--ruggine);border-left-width:5px;background:#2a1a14}
+.scopo .avviso h2{color:var(--ruggine)}
+</style>
+<section class="scopo" aria-label="Purpose and warning">
+  <div>
+    <h2>Purpose</h2>
+    <p>To find out whether there are attraction rules, with no copy rule at all, under which groups of stones grow and divide for several generations. It is a search among possible laws. It does not show that life starts this way.</p>
+  </div>
+  <div class="avviso">
+    <h2>Warning</h2>
+    <p><strong>The evolutionary force here is imposed from outside.</strong> With selection on, it is the program that tries new rules and keeps only those that give more cycles and more divisions. The stones choose nothing and no stone copies anything. What comes out is a law found by searching and not evolution that arose by itself. With selection off the rules change only at random: that is the comparison.</p>
+  </div>
+</section>
 
 <style>
 .banco{max-width:1180px;margin:0 auto;padding:16px 20px 8px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
@@ -53,6 +72,7 @@ button,input,textarea{font:inherit;color:inherit}
 .pillola{display:inline-flex;align-items:center;gap:8px;padding:3px 10px;border-radius:99px;border:1px solid var(--bordo);color:var(--testo);font-family:var(--corpo);font-size:.86rem}
 .pillola i{width:8px;height:8px;border-radius:50%;background:var(--ruggine)}
 .pillola.ferme{border-color:var(--ghiaccio)} .pillola.ferme i{background:var(--ghiaccio)}
+.pillola.fuori{border-color:var(--ruggine);color:var(--ruggine)}
 .trovato{margin:10px 0 2px;padding:14px;border:1px solid var(--ghiaccio);border-radius:6px;background:#14222a}
 .trovato[hidden]{display:none}
 .trovato h2{font-family:var(--display);font-weight:700;font-size:1.25rem;margin:0 0 6px;color:var(--ghiaccio)}
@@ -67,6 +87,7 @@ button,input,textarea{font:inherit;color:inherit}
     <canvas id="tela" width="760" height="760" role="img" aria-label="Coloured stones moving and forming groups"></canvas>
     <div class="stato">
       <span class="pillola" id="pillola"><i></i><span id="statoRegole">Rules are changing</span></span>
+      <span class="pillola" id="pillolaSel">Selection imposed from outside</span>
       <span>epoch <b id="epoca">1</b></span>
       <span>step <b id="passo">0</b> of <b id="durata">8000</b></span>
       <span><b id="pps">0</b> steps per second</span>
@@ -113,6 +134,15 @@ button,input,textarea{font:inherit;color:inherit}
       <p style="margin:10px 0 0;color:var(--tenue);font-size:.84rem">A complete cycle is a daughter that grows, stays like its mother and divides in turn. The thresholds can be set further down.</p>
     </div>
     <div class="scheda">
+      <h2>Score of the rules</h2>
+      <dl class="conti">
+        <dt>Rules kept so far</dt><dd id="sTenute">none yet</dd>
+        <dt>New rules kept</dt><dd id="sAcc">0</dd>
+        <dt>New rules discarded</dt><dd id="sScar">0</dd>
+      </dl>
+      <p style="margin:10px 0 0;color:var(--tenue);font-size:.84rem">The score looks first at complete cycles in a row. On a tie it looks at the highest generation and then at valid divisions. The program computes it at the end of each epoch: the stones do not know it.</p>
+    </div>
+    <div class="scheda">
       <h2>The attraction table</h2>
       <div class="tabella" id="tabella" aria-label="Table: the row says how much a colour is attracted or repelled by the colour of the column"></div>
       <div class="legenda"><span style="color:var(--ruggine)">repels</span><span>row feels column</span><span style="color:var(--ghiaccio)">attracts</span></div>
@@ -156,7 +186,8 @@ button,input,textarea{font:inherit;color:inherit}
   <h2>Log</h2>
   <ul class="diario" id="diario"></ul>
   <div class="note">
-    <p>Stones are neither born nor destroyed: a group can grow only by picking up free stones. The observer watches and counts but never touches the motion. A circle around a group means that it was born from a division, with the number of its generation.</p>
+    <p>Stones are neither born nor destroyed: a group can grow only by picking up free stones. The observer watches and counts but never touches the motion. A circle around a group means that it was born from a division, with the number of its generation. At every epoch the stones start again shuffled, so each table is tried in the same conditions.</p>
+    <p>With selection on, the program changes a few entries of the table, tries it for one epoch and keeps it only if its score is not worse than that of the table kept so far. After five discards in a row it measures the kept table again, so as not to stay stuck on a stroke of luck. This choice is made by the program and not by the world of the stones.</p>
     <p>What you see here is a hint and not a proof. A table that stops the game has to be tried again in many fresh worlds with the rules frozen from the start: the server experiment does that with the same model and the same observer. This is why the box that appears at the end lets you copy rules and parameters. Attractions that are not symmetric put energy into the system, so this is not an ordinary force, and the thresholds of the observer are choices. No measured data are used: this is a toy model.</p>
     <p>Mimimmi is an idea of Cristian Taccioli. The name comes from the stones of Mars in the Italian film &ldquo;Fascisti su Marte&rdquo;.</p>
   </div>
@@ -164,7 +195,7 @@ button,input,textarea{font:inherit;color:inherit}
 
 <script id="nucleo">
 // ---- nucleo: stesso modello e stesso osservatore del programma mimimmi2.cpp ----
-const PREDEF={N:900,K:5,L:26,forza:10,inerzia:0.04,rumore:0.2,beta:0.3,dt:0.02,epoca:8000,caselle:3,simm:false,
+const PREDEF={N:900,K:5,L:26,forza:10,inerzia:0.04,rumore:0.2,beta:0.3,dt:0.02,epoca:8000,caselle:3,simm:false,selezione:true,
   minsz:6,rb:0.45,ogni:50,quota:0.2,crescita:0.4,simil:0.9,durata:5,cicli:2};
 function creaMondo(p,casuale){
   const N=p.N,K=p.K,L=p.L;
@@ -251,7 +282,8 @@ const CAMPI=[
   {g:"Motion",k:"dt",t:"Time step",min:0.005,max:0.03,step:0.005},
   {g:"Rules",k:"epoca",t:"Steps before the rules change",min:2000,max:40000,step:1000},
   {g:"Rules",k:"caselle",t:"Table entries changed at every epoch",min:1,max:64,step:1},
-  {g:"Rules",k:"simm",t:"Symmetric table: action equals reaction",spunta:true,regole:true},
+  {g:"Rules",k:"selezione",t:"Selection imposed from outside: keep new rules only if they do better",spunta:true},
+  {g:"Rules",k:"simm",t:"Symmetric table: action equals reaction",spunta:true},
   {g:"Observer",k:"minsz",t:"Fewest stones that count as a group",min:3,max:20,step:1,oss:true},
   {g:"Observer",k:"rb",t:"Contact distance between stones",min:0.3,max:0.9,step:0.05,oss:true},
   {g:"Observer",k:"ogni",t:"Steps between two readings",min:10,max:200,step:10,oss:true},
@@ -278,8 +310,24 @@ function disegnaTabella(){const K=mondo.K,t=$("tabella");t.textContent="";t.styl
       c.style.background=v>=0?"rgba(127,196,214,"+(0.12+0.7*f)+")":"rgba(217,104,63,"+(0.12+0.7*f)+")";c.style.color=f>0.45?"#17110f":"#efe4d8";
       if(K<=6)c.textContent=(v>=0?"+":"−")+Math.abs(v).toFixed(1);c.title=(v>=0?"attracts ":"repels ")+Math.abs(v).toFixed(2);t.append(c);}}}
 function azzeraConti(){ultimoCicli=0;ultimaDiv=0;}
-function creaTutto(perche){mondo=creaMondo(P,Math.random);nuovaTabella(mondo,P.simm);epoca=1;passoEpoca=0;ferme=false;trovato=false;azzeraConti();$("trovato").hidden=true;disegnaTabella();if(perche)scrivi(perche);}
-function nuovaEpoca(tutte){if(tutte)nuovaTabella(mondo,P.simm);else mutaTabella(mondo,P.caselle,P.simm);azzeraOsservatore(mondo);epoca++;passoEpoca=0;trovato=false;azzeraConti();disegnaTabella();}
+let genitore=null,rifiuti=0,tenute=0,scartate=0,rimisura=false;
+function punti(b){return [b.cicMax,b.genMax,b.div];}
+function meglioOUguale(a,b){for(let i=0;i<3;i++){if(a[i]>b[i])return true;if(a[i]<b[i])return false;}return true;}
+function dici(p){return "cycles "+p[0]+", generation "+p[1]+", divisions "+p[2];}
+function azzeraSelezione(){genitore=null;rifiuti=0;tenute=0;scartate=0;rimisura=false;}
+function mescola(){for(let i=0;i<mondo.N;i++){mondo.x[i]=Math.random()*mondo.L;mondo.y[i]=Math.random()*mondo.L;mondo.vx[i]=mondo.vy[i]=0;}}
+function aggiornaPunti(){$("sTenute").textContent=!P.selezione?"selection off":(genitore?dici(genitore.p):"none yet");$("sAcc").textContent=tenute;$("sScar").textContent=scartate;
+  $("pillolaSel").textContent=P.selezione?"Selection imposed from outside":"Random rules, no selection";$("pillolaSel").classList.toggle("fuori",P.selezione);}
+function creaTutto(perche){mondo=creaMondo(P,Math.random);nuovaTabella(mondo,P.simm);azzeraSelezione();aggiornaPunti();epoca=1;passoEpoca=0;ferme=false;trovato=false;azzeraConti();$("trovato").hidden=true;disegnaTabella();if(perche)scrivi(perche);}
+function nuovaEpoca(tutte){
+  if(tutte){nuovaTabella(mondo,P.simm);azzeraSelezione();}
+  else if(P.selezione){const p=punti(bilancio(mondo));
+    if(genitore===null||rimisura){genitore={A:mondo.A.slice(),p};rifiuti=0;scrivi((rimisura?"kept rules measured again: ":"first rules measured: ")+dici(p));rimisura=false;}
+    else if(meglioOUguale(p,genitore.p)){genitore={A:mondo.A.slice(),p};tenute++;rifiuti=0;scrivi("new rules KEPT: "+dici(p));}
+    else{mondo.A.set(genitore.A);scartate++;rifiuti++;scrivi("new rules DISCARDED: "+dici(p)+". Back to the previous ones");}
+    if(rifiuti>=5)rimisura=true;else mutaTabella(mondo,P.caselle,P.simm);}
+  else{scrivi("no self-replication: the rules change at random");mutaTabella(mondo,P.caselle,P.simm);}
+  mescola();azzeraOsservatore(mondo);epoca++;passoEpoca=0;trovato=false;azzeraConti();disegnaTabella();aggiornaPunti();}
 function aggiornaStato(){$("epoca").textContent=epoca;$("passo").textContent=passoEpoca;$("durata").textContent=ferme?"rules frozen":P.epoca;$("totale").textContent=totale.toLocaleString("en-GB");
   $("statoRegole").textContent=ferme?"Rules frozen":"Rules are changing";$("pillola").classList.toggle("ferme",ferme);}
 function testoTrovato(){const a=[];for(let i=0;i<mondo.K*mondo.K;i++)a.push(mondo.A[i].toFixed(4));
@@ -288,6 +336,7 @@ function testoTrovato(){const a=[];for(let i=0;i<mondo.K*mondo.K;i++)a.push(mond
     "world: stones="+mondo.N+" colours="+mondo.K+" side="+mondo.L+"\n"+
     "motion: force="+P.forza+" inertia="+P.inerzia+" noise="+P.rumore+" repulsion="+P.beta+" time_step="+P.dt+"\n"+
     "observer: group>="+P.minsz+" contact="+P.rb+" reading_every="+P.ogni+" daughter>="+Math.round(P.quota*100)+"% lasts>="+P.durata+" growth>="+Math.round(P.crescita*100)+"% similarity>="+P.simil+" cycles="+P.cicli+"\n"+
+    "rules: "+(P.selezione?"selection imposed from outside is on":"random changes with no selection")+", kept "+tenute+", discarded "+scartate+"\n"+
     "table (row feels column, one row after another): "+a.join(":");}
 function rilevata(){ferme=true;trovato=true;inPausa=true;$("bPausa").textContent="Resume";
   $("trovatoTesto").textContent="Epoch "+epoca+", step "+passoEpoca+". One lineage made "+P.cicli+" complete cycles in a row with these rules. The rules are frozen and the game has stopped.";
@@ -307,7 +356,7 @@ let contaPassi=0,contaDa=performance.now();
 let ultimoB=null;
 function avanza(){const letto=(mondo.passo%P.ogni===0);unPasso(mondo);passoEpoca++;totale++;contaPassi++;
   if(letto)ultimoB=controlla();
-  if(!ferme&&!inPausa&&passoEpoca>=P.epoca){scrivi("no self-replication: the rules change");nuovaEpoca(false);ultimoB=null;}}
+  if(!ferme&&!inPausa&&passoEpoca>=P.epoca){nuovaEpoca(false);ultimoB=null;}}
 function controlla(){const b=bilancio(mondo);
   if(b.div>ultimaDiv){scrivi("valid divisions: "+b.div);ultimaDiv=b.div;}
   if(b.cicMax>ultimoCicli){scrivi(b.cicMax===1?"first complete cycle: a daughter grew and divided":"complete cycles in a row: "+b.cicMax);ultimoCicli=b.cicMax;}
@@ -330,15 +379,15 @@ function costruisci(){const box=$("parametri"),gruppi={};
     const lab=document.createElement("label");lab.className="campo"+(c.spunta?" spunta":"");lab.htmlFor="p_"+c.k;const i=document.createElement("input");i.id="p_"+c.k;
     const nome=document.createElement("span");nome.className="nome";nome.textContent=c.t;
     if(c.spunta){i.type="checkbox";i.checked=P[c.k];lab.append(i,nome);
-      i.addEventListener("change",()=>{P[c.k]=i.checked;salva();ferme=false;trovato=false;$("trovato").hidden=true;scrivi(i.checked?"symmetric table":"free table");nuovaEpoca(true);});}
+      i.addEventListener("change",()=>{P[c.k]=i.checked;salva();ferme=false;trovato=false;$("trovato").hidden=true;scrivi(c.k==="simm"?(i.checked?"symmetric table":"free table"):(i.checked?"selection on: force imposed from outside":"selection off: the rules change only at random"));nuovaEpoca(true);aggiornaPunti();});}
     else{i.type="range";i.min=c.min;i.max=c.max;i.step=c.step;i.value=P[c.k];const v=document.createElement("output");v.id="v_"+c.k;v.textContent=fmt(c,P[c.k]);lab.append(nome,v,i);
       i.addEventListener("input",()=>{P[c.k]=+i.value;v.textContent=fmt(c,P[c.k]);});
       i.addEventListener("change",()=>{salva();if(c.riavvia)creaTutto("new world: "+c.t.toLowerCase()+" "+fmt(c,P[c.k]));else if(c.oss){azzeraOsservatore(mondo);azzeraConti();scrivi("observer changed: "+c.t.toLowerCase()+" "+fmt(c,P[c.k]));}});}
     gruppi[c.g].append(lab);}}
 function allineaCampi(){for(const c of CAMPI){const i=$("p_"+c.k);if(c.spunta)i.checked=P[c.k];else{i.value=P[c.k];$("v_"+c.k).textContent=fmt(c,P[c.k]);}}}
 $("bPausa").addEventListener("click",()=>{inPausa=!inPausa;$("bPausa").textContent=inPausa?"Resume":"Pause";});
-$("bNuove").addEventListener("click",()=>{ferme=false;trovato=false;$("trovato").hidden=true;scrivi("rules drawn again by hand");nuovaEpoca(true);aggiornaStato();});
-$("bMondo").addEventListener("click",()=>{for(let i=0;i<mondo.N;i++){mondo.x[i]=Math.random()*mondo.L;mondo.y[i]=Math.random()*mondo.L;mondo.vx[i]=mondo.vy[i]=0;}azzeraOsservatore(mondo);azzeraConti();scrivi("stones shuffled, same rules");});
+$("bNuove").addEventListener("click",()=>{ferme=false;trovato=false;$("trovato").hidden=true;scrivi("rules drawn again by hand");nuovaEpoca(true);aggiornaStato();aggiornaPunti();});
+$("bMondo").addEventListener("click",()=>{mescola();azzeraOsservatore(mondo);azzeraConti();scrivi("stones shuffled, same rules");});
 $("bGuarda").addEventListener("click",()=>{inPausa=false;$("bPausa").textContent="Pause";});
 $("bCerca").addEventListener("click",()=>{ferme=false;trovato=false;$("trovato").hidden=true;scrivi("searching again with new rules");nuovaEpoca(true);inPausa=false;$("bPausa").textContent="Pause";});
 $("bCopia").addEventListener("click",()=>{const t=$("trovatoDati");t.focus();t.select();const fatto=()=>{$("bCopia").textContent="Copied";setTimeout(()=>{$("bCopia").textContent="Copy rules and parameters";},1500);};

@@ -238,23 +238,26 @@
             <p class="hub-status"><span class="hub-dot"></span> Live &middot; updated 22 December 2026</p>
             <h2>Mimimmi: stones that might learn to copy themselves</h2>
             <p>
-              Coloured stones on a plane obey one law only: a table of attractions drawn at random,
-              saying how much each colour pulls or pushes every other. No rule tells them to copy,
-              divide or grow. The rules change at random at every epoch, and the game stops when an
-              observer, who watches without touching, sees a daughter group grow, stay like its
-              mother and divide again, twice in a row.
+              <strong>Purpose:</strong> to find out whether there are attraction rules, with no copy
+              rule at all, under which groups of stones grow and divide for several generations.
+              Coloured stones on a plane obey one law only: a table saying how much each colour pulls
+              or pushes every other. At every epoch a program tries new rules, and the game stops
+              when an observer, who watches without touching, sees a daughter group grow, stay like
+              its mother and divide again, twice in a row.
             </p>
             <dl class="hub-facts">
               <div><dt>Model</dt><dd>Particles with a random attraction table</dd></div>
               <div><dt>Copy rule</dt><dd>None</dd></div>
-              <div><dt>Parameters</dt><dd>19, all adjustable, with run speed</dd></div>
-              <div><dt>Runs</dt><dd>In-browser, nothing is sent anywhere</dd></div>
+              <div><dt>Selection</dt><dd>Imposed from outside, can be switched off</dd></div>
+              <div><dt>Parameters</dt><dd>20, all adjustable, with run speed</dd></div>
             </dl>
             <p class="hub-caveat">
-              A toy model, not measured data. What the page shows is a hint and not a proof: a table
-              that stops the game has to be tried again in many fresh worlds with the rules frozen
-              from the start, which a separate server experiment does. Attractions that are not
-              symmetric put energy into the system, and the thresholds of the observer are choices.
+              <strong>The evolutionary force is imposed from outside.</strong> The program keeps the
+              rules that give more cycles and divisions and discards the others; the stones choose
+              nothing and copy nothing. What comes out is a law found by searching, not evolution
+              that arose by itself. A toy model, not measured data, and a hint rather than a proof: a
+              table that stops the game has to be tried again in many fresh worlds with the rules
+              frozen, which a separate server experiment does.
             </p>
             <div class="hub-actions">
               <a class="button primary" href="mimimmi/">Open the world &rarr;</a>
