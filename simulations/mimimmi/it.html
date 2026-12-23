@@ -3,195 +3,275 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mimimmi — Cristian Taccioli</title>
-<link rel="canonical" href="https://tacc-code-tacclab.github.io/simulations/mimimmi/it.html">
-<meta name="description" content="Mimimmi: sassi colorati che seguono solo regole di attrazione tirate a caso. Nessuna regola di copia. Il gioco si ferma quando compare l'autoreplicazione spontanea.">
-<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<title>Mimimmi</title>
+<meta name="description" content="Mimimmi: sassi colorati che seguono solo regole di attrazione. Nessuna regola di copia. La pagina mostra dal vivo se un gruppo cresce e si divide per più generazioni e tiene un diario scaricabile.">
 <meta name="author" content="Cristian Taccioli">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://tacc-code-tacclab.github.io/simulations/mimimmi/it.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
-  /* un solo mondo visivo: suolo marziano di notte */
-  --suolo:#17110f; --lastra:#221a17; --bordo:#3a2c26; --testo:#efe4d8; --tenue:#b09a8a; --ruggine:#d9683f; --ghiaccio:#7fc4d6;
+  /* Un solo mondo visivo: Marte di notte. Il riquadro dei sassi è lo strumento al centro, tutto il resto lo spiega. */
+  --suolo:#14100e; --lastra:#1f1815; --rilievo:#2a211d; --bordo:#40312a; --testo:#f1e7dc; --tenue:#b9a595;
+  --ruggine:#e0703f; --figlia:#7fc4d6; --pronta:#9bd36a; --ciclo:#f2c14e;
   --display:"Bricolage Grotesque","Trebuchet MS",sans-serif; --corpo:"IBM Plex Sans","Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--suolo);color:var(--testo);font-family:var(--corpo);font-size:16px;line-height:1.5}
+html,body{margin:0;background:var(--suolo);color:var(--testo);font-family:var(--corpo);font-size:16px;line-height:1.55}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 button,input,textarea{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--ghiaccio);outline-offset:2px}
+a{color:var(--figlia)}
+:focus-visible{outline:2px solid var(--figlia);outline-offset:2px}
+.largo{max-width:1240px;margin:0 auto;padding-left:20px;padding-right:20px}
+h2{font-family:var(--display);font-weight:700;font-size:1.45rem;line-height:1.15;margin:0;text-wrap:balance}
+h3{font-family:var(--display);font-weight:500;font-size:1.06rem;margin:0}
+.etichetta{font-family:var(--mono);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--tenue);margin:0}
+.scheda{background:var(--lastra);border:1px solid var(--bordo);border-radius:8px;padding:16px}
+.tasti{display:flex;flex-wrap:wrap;gap:8px}
+.tasti button{background:var(--rilievo);border:1px solid var(--bordo);border-radius:6px;padding:8px 13px;cursor:pointer}
+.tasti button:hover{border-color:var(--ruggine)}
+.tasti button.primo{background:var(--ruggine);border-color:var(--ruggine);color:#1b0f09;font-weight:600}
 </style>
 </head>
 <body>
 
 <style>
-.testa{max-width:1180px;margin:0 auto;padding:28px 20px 8px}
-.testa h1{font-family:var(--display);font-weight:700;font-size:clamp(2rem,5vw,3rem);line-height:1.05;margin:0 0 10px;letter-spacing:-.01em;text-wrap:balance}
-.testa p{max-width:68ch;margin:0;color:var(--tenue)}
-.testa p strong{color:var(--testo);font-weight:500}
-</style>
-<style>
-.barra{max-width:1180px;margin:0 auto;padding:14px 20px 0;display:flex;justify-content:space-between;gap:16px;font-size:.9rem}
+.barra{display:flex;justify-content:space-between;gap:16px;padding-top:14px;font-size:.9rem}
 .barra a{color:var(--tenue);text-decoration:none} .barra a:hover{color:var(--testo)}
+.testa{padding-top:22px;padding-bottom:6px}
+.testa h1{font-family:var(--display);font-weight:700;font-size:clamp(2.4rem,6vw,3.6rem);line-height:1;margin:0 0 12px;letter-spacing:-.015em}
+.testa p{max-width:62ch;margin:0;font-size:1.12rem;color:var(--tenue)}
+.testa p strong{color:var(--testo);font-weight:600}
 </style>
-<nav class="barra" aria-label="Navigazione"><a href="../">&larr; Simulazioni</a><a href="./" lang="en">English</a></nav>
-
-<header class="testa">
+<nav class="barra largo" aria-label="Navigazione"><a href="../">&larr; Simulazioni</a><a href="./" lang="en">English</a></nav>
+<header class="testa largo">
   <h1>Mimimmi</h1>
-  <p>Sassi colorati su un piano. L'unica legge è una <strong>tabella di attrazioni tirata a caso</strong>: quanto ogni colore attira o respinge ogni altro. Nessuna regola dice ai sassi di copiarsi, dividersi o crescere. A ogni epoca il programma prova regole nuove e <strong>il gioco si ferma quando compare l'autoreplicazione</strong>.</p>
+  <p>Sassi colorati che si attirano e si respingono. Nessuno dice loro di copiarsi. <strong>Questa pagina controlla dal vivo se cominciano a farlo da soli.</strong></p>
 </header>
 
 <style>
-.scopo{max-width:1180px;margin:0 auto;padding:14px 20px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
-.scopo>div{border:1px solid var(--bordo);border-radius:6px;padding:12px 16px;background:var(--lastra)}
-.scopo h2{font-family:var(--display);font-weight:700;font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;margin:0 0 6px;color:var(--tenue)}
-.scopo p{margin:0;font-size:.95rem;max-width:62ch}
-.scopo .avviso{border-color:var(--ruggine);border-left-width:5px;background:#2a1a14}
-.scopo .avviso h2{color:var(--ruggine)}
+.passi{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;padding-top:18px;list-style:none;margin:0;counter-reset:passo}
+.passi li{counter-increment:passo;background:var(--lastra);border:1px solid var(--bordo);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.passi svg{width:100%;height:auto;max-height:96px;display:block}
+.passi h3::before{content:counter(passo) ". ";color:var(--ruggine)}
+.passi p{margin:0;font-size:.93rem;color:var(--tenue)}
+.scopo{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;padding-top:14px}
+.scopo>div{border:1px solid var(--bordo);border-radius:8px;padding:13px 16px;background:var(--lastra)}
+.scopo p{margin:6px 0 0;font-size:.95rem;max-width:64ch}
+.scopo .avviso{border-color:var(--ruggine);border-left-width:5px;background:#2b1a13}
+.scopo .avviso .etichetta{color:var(--ruggine)}
 </style>
-<section class="scopo" aria-label="Scopo e avvertenza">
-  <div>
-    <h2>Scopo</h2>
-    <p>Capire se esistono regole di attrazione, senza alcuna regola di copia, con cui gruppi di sassi crescono e si dividono per più generazioni. È una ricerca fra leggi possibili. Non dimostra che la vita nasca così.</p>
-  </div>
-  <div class="avviso">
-    <h2>Avvertenza</h2>
-    <p><strong>La forza evolutiva qui è imposta da fuori.</strong> Con la selezione accesa è il programma che prova regole nuove e tiene solo quelle che danno più cicli e più divisioni. I sassi non scelgono nulla e nessun sasso copia nulla. Quello che si trova è una legge trovata cercando e non un'evoluzione nata da sola. Con la selezione spenta le regole cambiano solo a caso: è il confronto.</p>
+<section class="largo" aria-labelledby="come">
+  <p class="etichetta" id="come" style="padding-top:22px">Come funziona</p>
+  <ol class="passi">
+    <li>
+      <svg viewBox="0 0 220 90" role="img" aria-label="Tre sassi di colori diversi: una freccia piena indica attrazione e una tratteggiata repulsione"><circle cx="40" cy="45" r="10" fill="#e2a03f"/><circle cx="110" cy="30" r="10" fill="#7fc4d6"/><circle cx="180" cy="55" r="10" fill="#d9683f"/><path d="M54 42 L92 33" stroke="#7fc4d6" stroke-width="2.5"/><path d="M92 33 l-9 -2 l3 8 z" fill="#7fc4d6"/><path d="M124 34 L150 44" stroke="#e0703f" stroke-width="2.5" stroke-dasharray="5 4"/><path d="M166 50 l-9 1 l5 -8 z" fill="#e0703f" transform="rotate(180 160 48)"/></svg>
+      <h3>Sassi e una tabella</h3><p>Ogni colore attira o respinge ogni altro colore. Quanto lo dice una tabella di numeri tirati a caso. È l'unica legge del mondo.</p>
+    </li>
+    <li>
+      <svg viewBox="0 0 220 90" role="img" aria-label="Cinque sassi vicini dentro un contorno tratteggiato e tre sassi liberi intorno"><circle cx="110" cy="45" r="34" fill="none" stroke="#b9a595" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="96" cy="38" r="8" fill="#e2a03f"/><circle cx="114" cy="32" r="8" fill="#7fc4d6"/><circle cx="126" cy="48" r="8" fill="#d9683f"/><circle cx="108" cy="54" r="8" fill="#efe4d8"/><circle cx="92" cy="56" r="8" fill="#8a9a5b"/><circle cx="30" cy="22" r="6" fill="#e2a03f" opacity=".45"/><circle cx="192" cy="70" r="6" fill="#7fc4d6" opacity=".45"/><circle cx="186" cy="18" r="6" fill="#d9683f" opacity=".45"/></svg>
+      <h3>Si formano gruppi</h3><p>I sassi che si attirano restano vicini e fanno un gruppo. Nessuno glielo ordina: succede per le sole attrazioni.</p>
+    </li>
+    <li>
+      <svg viewBox="0 0 220 90" role="img" aria-label="Un gruppo piccolo diventa grande e poi si divide in due gruppi"><circle cx="34" cy="45" r="16" fill="rgba(127,196,214,.18)" stroke="#7fc4d6" stroke-width="2"/><path d="M58 45 h22" stroke="#b9a595" stroke-width="2"/><path d="M80 45 l-7 -5 v10 z" fill="#b9a595"/><circle cx="112" cy="45" r="24" fill="rgba(155,211,106,.18)" stroke="#9bd36a" stroke-width="3"/><path d="M142 45 h18" stroke="#b9a595" stroke-width="2"/><path d="M160 45 l-7 -5 v10 z" fill="#b9a595"/><circle cx="184" cy="28" r="14" fill="rgba(127,196,214,.18)" stroke="#7fc4d6" stroke-width="2"/><circle cx="192" cy="64" r="14" fill="rgba(127,196,214,.18)" stroke="#7fc4d6" stroke-width="2"/></svg>
+      <h3>Un gruppo cresce e si divide</h3><p>A volte un gruppo raccoglie sassi liberi, diventa grande e si spezza in due. Un osservatore guarda e segna chi è figlia di chi senza toccare nulla.</p>
+    </li>
+    <li>
+      <svg viewBox="0 0 220 90" role="img" aria-label="Albero di discendenza: una madre, una figlia che si divide e una nipote che si divide ancora"><circle cx="26" cy="45" r="11" fill="none" stroke="#b9a595" stroke-width="2"/><path d="M38 41 L74 26 M38 49 L74 64" stroke="#b9a595" stroke-width="1.5"/><circle cx="86" cy="22" r="11" fill="rgba(127,196,214,.2)" stroke="#7fc4d6" stroke-width="2"/><circle cx="86" cy="68" r="9" fill="none" stroke="#b9a595" stroke-width="1.5"/><path d="M98 19 L134 12 M98 26 L134 40" stroke="#b9a595" stroke-width="1.5"/><circle cx="146" cy="12" r="9" fill="none" stroke="#b9a595" stroke-width="1.5"/><circle cx="146" cy="42" r="11" fill="rgba(242,193,78,.22)" stroke="#f2c14e" stroke-width="2"/><path d="M158 39 L190 30 M158 46 L190 58" stroke="#b9a595" stroke-width="1.5"/><circle cx="200" cy="28" r="9" fill="rgba(242,193,78,.22)" stroke="#f2c14e" stroke-width="2"/><circle cx="200" cy="60" r="9" fill="rgba(242,193,78,.22)" stroke="#f2c14e" stroke-width="2"/></svg>
+      <h3>Lo rifà due volte di fila?</h3><p>Se una figlia ricresce e si divide e poi lo rifà anche sua figlia la pagina dichiara autoreplicazione e si ferma. Negli esperimenti fatti finora sul server non è mai stata confermata.</p>
+    </li>
+  </ol>
+  <div class="scopo">
+    <div><p class="etichetta">Scopo</p><p>Capire se esistono regole di attrazione, senza alcuna regola di copia, con cui gruppi di sassi crescono e si dividono per più generazioni. È una ricerca fra leggi possibili. Non dimostra che la vita nasca così.</p></div>
+    <div class="avviso"><p class="etichetta">Avvertenza</p><p><strong>La forza evolutiva qui è imposta da fuori.</strong> Con la selezione accesa è il programma che prova regole nuove e tiene solo quelle che danno più cicli e più divisioni. I sassi non scelgono nulla e nessun sasso copia nulla. Quello che si trova è una legge trovata cercando e non un'evoluzione nata da sola. Con la selezione spenta le regole cambiano solo a caso: è il confronto.</p></div>
   </div>
 </section>
 
 <style>
-.banco{max-width:1180px;margin:0 auto;padding:16px 20px 8px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
-@media (max-width:860px){.banco{grid-template-columns:minmax(0,1fr)}}
-.mondo{background:var(--lastra);border:1px solid var(--bordo);border-radius:6px;padding:10px;min-width:0}
-.mondo canvas{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:3px;background:#0f0b0a}
-.stato{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 4px 2px;font-family:var(--mono);font-size:.84rem;color:var(--tenue)}
-.stato b{color:var(--testo);font-weight:500}
-.pillola{display:inline-flex;align-items:center;gap:8px;padding:3px 10px;border-radius:99px;border:1px solid var(--bordo);color:var(--testo);font-family:var(--corpo);font-size:.86rem}
-.pillola i{width:8px;height:8px;border-radius:50%;background:var(--ruggine)}
-.pillola.ferme{border-color:var(--ghiaccio)} .pillola.ferme i{background:var(--ghiaccio)}
-.pillola.fuori{border-color:var(--ruggine);color:var(--ruggine)}
-.trovato{margin:10px 0 2px;padding:14px;border:1px solid var(--ghiaccio);border-radius:6px;background:#14222a}
+.banco{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:18px;align-items:start;padding-top:26px}
+@media (max-width:940px){.banco{grid-template-columns:minmax(0,1fr)}}
+.adesso{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:8px 8px 0 0;background:var(--rilievo);border:1px solid var(--bordo);border-bottom:0}
+.adesso .spia{flex:none;width:12px;height:12px;border-radius:50%;margin-top:6px;background:var(--ruggine)}
+.adesso.ferme .spia{background:var(--pronta)} .adesso.pausa .spia{background:var(--tenue)}
+.adesso p{margin:0;font-size:1.02rem} .adesso p b{font-weight:600}
+.mondo{background:#0d0a09;border:1px solid var(--bordo);border-radius:0 0 8px 8px;padding:8px;min-width:0}
+.mondo canvas{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:4px;background:#0d0a09;cursor:crosshair}
+.conti{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 6px 2px;font-family:var(--mono);font-size:.82rem;color:var(--tenue)}
+.conti b{color:var(--testo);font-weight:500}
+.legenda{display:flex;flex-wrap:wrap;gap:8px 16px;padding:12px 4px 0;margin:0;list-style:none;font-size:.86rem;color:var(--tenue)}
+.legenda li{display:flex;align-items:center;gap:8px}
+.legenda i{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--figlia);background:rgba(127,196,214,.14)}
+.legenda i.l-pronta{border-color:var(--pronta);background:rgba(155,211,106,.14)}
+.legenda i.l-ciclo{border-color:var(--ciclo);background:rgba(242,193,78,.16)}
+.legenda i.l-attesa{border:2px dashed var(--tenue);background:none}
+.legenda i.l-dubbia{border:2px dashed var(--ruggine);background:none}
+.legenda i.l-gruppo{border:1px solid rgba(241,231,220,.35);background:none}
+.legenda i.l-libero{width:9px;height:9px;border:0;background:#e2a03f;opacity:.4;margin:0 4px}
+.comandi{margin-top:14px;display:flex;flex-direction:column;gap:12px}
+.riga{display:flex;align-items:center;gap:10px;font-size:.93rem}
+.riga input[type=range]{flex:1;min-width:0;accent-color:var(--ruggine)} .riga input[type=checkbox]{accent-color:var(--ruggine);width:16px;height:16px;flex:none}
+.riga output{font-family:var(--mono);font-size:.84rem;min-width:3ch;text-align:right}
+.spunte{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 18px}
+.trovato{margin-top:14px;padding:16px;border:2px solid var(--pronta);border-radius:8px;background:#16230f}
 .trovato[hidden]{display:none}
-.trovato h2{font-family:var(--display);font-weight:700;font-size:1.25rem;margin:0 0 6px;color:var(--ghiaccio)}
-.trovato p{margin:0 0 10px;font-size:.93rem}
-.trovato textarea{width:100%;min-height:118px;background:#0f0b0a;border:1px solid var(--bordo);border-radius:4px;padding:8px;font-family:var(--mono);font-size:.74rem;resize:vertical}
-.tasti{display:flex;flex-wrap:wrap;gap:8px}
-.tasti button{background:var(--suolo);border:1px solid var(--bordo);border-radius:4px;padding:7px 12px;cursor:pointer}
-.tasti button:hover{border-color:var(--ruggine)}
+.trovato h2{color:var(--pronta)} .trovato p{margin:8px 0 10px;font-size:.95rem}
+.trovato textarea{width:100%;min-height:128px;background:#0d0a09;border:1px solid var(--bordo);border-radius:4px;padding:8px;font-family:var(--mono);font-size:.74rem;resize:vertical}
 </style>
-<main class="banco">
-  <section class="mondo" aria-label="Il mondo dei mimimmi">
-    <canvas id="tela" width="760" height="760" role="img" aria-label="Sassi colorati che si muovono e formano gruppi"></canvas>
-    <div class="stato">
-      <span class="pillola" id="pillola"><i></i><span id="statoRegole">Le regole cambiano</span></span>
-      <span class="pillola" id="pillolaSel">Selezione imposta da fuori</span>
-      <span>epoca <b id="epoca">1</b></span>
-      <span>passo <b id="passo">0</b> di <b id="durata">8000</b></span>
-      <span><b id="pps">0</b> passi al secondo</span>
-      <span>passi totali <b id="totale">0</b></span>
+<main class="banco largo">
+  <section aria-label="Il mondo dei mimimmi" style="min-width:0">
+    <div class="adesso" id="adesso" aria-live="polite"><span class="spia"></span><p id="frase">&nbsp;</p></div>
+    <div class="mondo">
+      <canvas id="tela" width="900" height="900" role="img" aria-label="Sassi colorati che si muovono: i gruppi nati da una divisione sono cerchiati"></canvas>
+      <div class="conti">
+        <span>epoca <b id="epoca">1</b></span>
+        <span>passo <b id="passo">0</b> di <b id="durata">8000</b></span>
+        <span><b id="pps">0</b> passi al secondo</span>
+        <span>passi totali <b id="totale">0</b></span>
+      </div>
     </div>
+    <ul class="legenda" aria-label="Come leggere il disegno">
+      <li><i class="l-libero"></i>sasso libero</li>
+      <li><i class="l-gruppo"></i>gruppo qualunque</li>
+      <li><i class="l-attesa"></i>figlia appena nata, in attesa di conferma</li>
+      <li><i></i>figlia di una divisione: l'arco mostra quanto è ricresciuta</li>
+      <li><i class="l-pronta"></i>figlia ricresciuta abbastanza: se si divide è un ciclo</li>
+      <li><i class="l-ciclo"></i>discendenza con almeno un ciclo completo</li>
+      <li><i class="l-dubbia"></i>figlia dubbia: meno di metà dei suoi sassi viene dalla madre</li>
+    </ul>
     <div class="trovato" id="trovato" hidden aria-live="polite">
       <h2>Autoreplicazione rilevata</h2>
       <p id="trovatoTesto"></p>
       <textarea id="trovatoDati" readonly aria-label="Regole e parametri che hanno dato autoreplicazione"></textarea>
       <div class="tasti" style="margin-top:10px">
         <button id="bCopia" type="button">Copia regole e parametri</button>
+        <button id="bLogTr" type="button">Scarica il diario (.txt)</button>
         <button id="bGuarda" type="button">Continua a guardare con le regole ferme</button>
         <button id="bCerca" type="button">Cerca ancora con regole nuove</button>
+      </div>
+    </div>
+    <div class="scheda comandi">
+      <div class="tasti">
+        <button id="bPausa" type="button" class="primo">Pausa</button>
+        <button id="bNuove" type="button">Tira regole nuove</button>
+        <button id="bMondo" type="button">Rimescola i sassi</button>
+        <button id="bSegui" type="button">Seleziona il gruppo più avanti</button>
+      </div>
+      <label class="riga" for="velocita">Passi per fotogramma <input id="velocita" type="range" min="1" max="40" value="4"><output id="velocitaV">4</output></label>
+      <div class="spunte">
+        <label class="riga" for="massima"><input id="massima" type="checkbox"> Velocità massima che il computer regge</label>
+        <label class="riga" for="disegna"><input id="disegna" type="checkbox" checked> Disegna i sassi (senza disegno va più veloce)</label>
+        <label class="riga" for="evidenzia"><input id="evidenzia" type="checkbox" checked> Metti in evidenza le discendenze</label>
+        <label class="riga" for="fermare"><input id="fermare" type="checkbox" checked> Ferma il gioco quando compare l'autoreplicazione</label>
       </div>
     </div>
   </section>
 
   <style>
-  .pannello{display:flex;flex-direction:column;gap:16px;min-width:0}
-  .scheda{background:var(--lastra);border:1px solid var(--bordo);border-radius:6px;padding:14px}
-  .scheda h2{font-family:var(--display);font-weight:500;font-size:1.05rem;margin:0 0 10px}
-  .conti{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:.93rem;margin:0}
-  .conti dt{color:var(--tenue)} .conti dd{margin:0;font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
-  .conti .forte dd{color:var(--ghiaccio);font-weight:500}
+  .pannello{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .scheda h3{margin-bottom:10px}
+  .scheda .nota{margin:10px 0 0;color:var(--tenue);font-size:.84rem}
+  .scala{list-style:none;margin:0;padding:0;display:flex;flex-direction:column-reverse;gap:6px}
+  .scala li{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--bordo);border-radius:6px;color:var(--tenue);font-size:.92rem}
+  .scala li .n{font-family:var(--mono);width:26px;height:26px;border-radius:50%;border:1px solid var(--bordo);display:flex;align-items:center;justify-content:center;font-size:.8rem}
+  .scala li .q{font-family:var(--mono);font-size:.8rem}
+  .scala li.fatto{color:var(--testo);border-color:var(--figlia);background:rgba(127,196,214,.08)} .scala li.fatto .n{background:var(--figlia);border-color:var(--figlia);color:#0d1a1e;font-weight:600}
+  .scala li.meta{border-style:dashed}
+  .scala li.meta.fatto{border-style:solid;border-color:var(--pronta);background:rgba(155,211,106,.12)} .scala li.meta.fatto .n{background:var(--pronta);border-color:var(--pronta)}
+  .albero{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:.9rem}
+  .albero li{border-left:3px solid var(--bordo);padding:2px 0 2px 10px}
+  .albero li.viva{border-left-color:var(--figlia)} .albero li.conciclo{border-left-color:var(--ciclo)}
+  .gettoni{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+  .gettone{font-family:var(--mono);font-size:.72rem;padding:1px 7px;border-radius:99px;border:1px solid var(--bordo);color:var(--tenue)}
+  .gettone.si{border-color:var(--pronta);color:var(--pronta)} .gettone.no{border-color:var(--ruggine);color:var(--ruggine)}
+  .dati{display:grid;grid-template-columns:1fr auto;gap:5px 12px;font-size:.9rem;margin:0}
+  .dati dt{color:var(--tenue)} .dati dd{margin:0;font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+  .striscia{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:10px;background:var(--rilievo)}
   .tabella{display:grid;gap:3px;font-family:var(--mono);font-size:.68rem}
   .tabella span{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:2px;min-width:0;overflow:hidden}
   .tabella .tipo{border-radius:50%;margin:3px}
-  .legenda{display:flex;justify-content:space-between;color:var(--tenue);font-size:.78rem;margin-top:8px}
-  .riga{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:.93rem}
-  .riga input[type=range]{flex:1;min-width:0;accent-color:var(--ruggine)} .riga input[type=checkbox]{accent-color:var(--ruggine);width:16px;height:16px;flex:none}
-  .riga output{font-family:var(--mono);font-size:.84rem;min-width:3ch;text-align:right}
+  .sotto-tab{display:flex;justify-content:space-between;color:var(--tenue);font-size:.78rem;margin-top:8px}
+  .pillola{display:inline-block;padding:2px 10px;border-radius:99px;border:1px solid var(--bordo);font-size:.82rem;margin-bottom:10px}
+  .pillola.fuori{border-color:var(--ruggine);color:var(--ruggine)}
+  #tabella{max-width:270px}
+  .dati .largo2{grid-column:1/-1} .dati dd.largo2{text-align:left;margin-bottom:6px}
   </style>
   <aside class="pannello">
     <div class="scheda">
-      <h2>Che cosa vede l'osservatore</h2>
-      <dl class="conti">
-        <dt>Gruppi presenti</dt><dd id="cGruppi">0</dd>
-        <dt>Nati dal nulla in questa epoca</dt><dd id="cNati">0</dd>
-        <dt>Divisioni valide</dt><dd id="cDiv">0</dd>
-        <dt>Fusioni</dt><dd id="cFus">0</dd>
-        <dt>Generazione più alta</dt><dd id="cGen">0</dd>
-        <div class="forte" style="display:contents"><dt>Cicli completi in fila</dt><dd id="cCicli">0</dd></div>
-      </dl>
-      <p style="margin:10px 0 0;color:var(--tenue);font-size:.84rem">Un ciclo completo è una figlia che cresce, resta simile alla madre e si divide a sua volta. Le soglie si regolano più sotto.</p>
+      <h3>A che punto siamo in questa epoca</h3>
+      <ol class="scala" id="scala">
+        <li id="grad1"><span class="n">1</span><span>Si formano gruppi</span><span class="q" id="q1"></span></li>
+        <li id="grad2"><span class="n">2</span><span>Un gruppo si divide in due</span><span class="q" id="q2"></span></li>
+        <li id="grad3"><span class="n">3</span><span>Una figlia ricresce abbastanza</span><span class="q" id="q3"></span></li>
+        <li id="grad4"><span class="n">4</span><span>Quella figlia si divide: un ciclo completo</span><span class="q" id="q4"></span></li>
+        <li id="grad5" class="meta"><span class="n">5</span><span>Succede di nuovo di fila: autoreplicazione</span><span class="q" id="q5"></span></li>
+      </ol>
+      <p class="nota" id="record">Ogni epoca riparte dal primo gradino con regole diverse.</p>
     </div>
     <div class="scheda">
-      <h2>Punteggio delle regole</h2>
-      <dl class="conti">
-        <dt>Regole tenute finora</dt><dd id="sTenute">ancora nessuna</dd>
+      <h3>La discendenza più avanti</h3>
+      <ol class="albero" id="genealogia"></ol>
+      <p class="nota">Per ogni figlia: quanto è ricresciuta, quanto somiglia alla madre e quanti dei suoi sassi vengono dalla madre.</p>
+    </div>
+    <div class="scheda">
+      <h3>Gruppo selezionato</h3>
+      <div id="ispettore"><p class="nota" style="margin:0">Clicca un gruppo nel riquadro oppure premi «Seleziona il gruppo più avanti».</p></div>
+    </div>
+    <div class="scheda">
+      <h3>Le regole in prova</h3>
+      <span class="pillola" id="pillolaSel"></span>
+      <dl class="dati">
+        <dt class="largo2">Punteggio delle regole tenute</dt><dd id="sTenute" class="largo2"></dd>
         <dt>Regole nuove tenute</dt><dd id="sAcc">0</dd>
         <dt>Regole nuove scartate</dt><dd id="sScar">0</dd>
       </dl>
-      <p style="margin:10px 0 0;color:var(--tenue);font-size:.84rem">Il punteggio guarda prima i cicli completi in fila. A parità guarda la generazione più alta e poi le divisioni valide. Lo calcola il programma alla fine di ogni epoca: i sassi non lo conoscono.</p>
-    </div>
-    <div class="scheda">
-      <h2>La tabella delle attrazioni</h2>
-      <div class="tabella" id="tabella" aria-label="Tabella: la riga dice quanto un colore è attratto o respinto dal colore della colonna"></div>
-      <div class="legenda"><span style="color:var(--ruggine)">respinge</span><span>riga sente colonna</span><span style="color:var(--ghiaccio)">attira</span></div>
-    </div>
-    <div class="scheda">
-      <h2>Comandi e velocità</h2>
-      <div class="tasti">
-        <button id="bPausa" type="button">Pausa</button>
-        <button id="bNuove" type="button">Tira nuove regole</button>
-        <button id="bMondo" type="button">Rimescola i sassi</button>
-      </div>
-      <label class="riga" for="velocita">Passi per fotogramma <input id="velocita" type="range" min="1" max="40" value="4"><output id="velocitaV">4</output></label>
-      <label class="riga" for="massima"><input id="massima" type="checkbox"> Velocità massima che il computer regge</label>
-      <label class="riga" for="disegna"><input id="disegna" type="checkbox" checked> Disegna i sassi (senza disegno va più veloce)</label>
-      <label class="riga" for="fermare"><input id="fermare" type="checkbox" checked> Ferma il gioco quando compare l'autoreplicazione</label>
+      <div class="tabella" id="tabella" aria-label="Tabella: la riga dice quanto un colore è attratto o respinto dal colore della colonna" style="margin-top:12px"></div>
+      <div class="sotto-tab"><span style="color:var(--ruggine)">respinge</span><span>riga sente colonna</span><span style="color:var(--figlia)">attira</span></div>
+      <p class="nota">Il punteggio guarda prima i cicli completi in fila, poi la generazione più alta, poi le divisioni valide. Lo calcola il programma alla fine di ogni epoca: i sassi non lo conoscono.</p>
     </div>
   </aside>
 </main>
 
 <style>
-.sotto{max-width:1180px;margin:0 auto;padding:8px 20px 12px}
-.sotto h2{font-family:var(--display);font-weight:500;font-size:1.3rem;margin:14px 0 4px}
-.sotto>p{color:var(--tenue);max-width:72ch;margin:0 0 12px;font-size:.93rem}
-.parametri{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
-.parametri fieldset{background:var(--lastra);border:1px solid var(--bordo);border-radius:6px;padding:10px 14px 14px;margin:0;min-width:0}
+.sotto{padding-top:30px;padding-bottom:12px;display:flex;flex-direction:column;gap:14px}
+.sotto>p{color:var(--tenue);max-width:72ch;margin:0;font-size:.95rem}
+.diario{font-family:var(--mono);font-size:.78rem;color:var(--tenue);margin:0;padding:10px 14px;list-style:none;max-height:260px;overflow:auto;background:var(--lastra);border:1px solid var(--bordo);border-radius:8px}
+.diario li{padding:3px 0;border-bottom:1px dashed var(--bordo)}
+.diario li.t-divisione{color:var(--figlia)} .diario li.t-ciclo,.diario li.t-gradino{color:var(--ciclo)} .diario li.t-auto{color:var(--pronta);font-weight:500} .diario li.t-regole{color:var(--testo)}
+.parametri{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}
+.parametri fieldset{background:var(--lastra);border:1px solid var(--bordo);border-radius:8px;padding:8px 14px 14px;margin:0;min-width:0}
 .parametri legend{font-family:var(--display);font-weight:500;padding:0 6px}
-.campo{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:10px;font-size:.88rem}
-.campo .nome{color:var(--tenue)} .campo output{font-family:var(--mono);font-size:.84rem;text-align:right}
+.campo{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:12px;font-size:.9rem}
+.campo .nome{font-weight:500} .campo output{font-family:var(--mono);font-size:.84rem;text-align:right}
 .campo input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--ruggine)}
-.campo.spunta{grid-template-columns:auto 1fr;align-items:center} .campo.spunta input{accent-color:var(--ruggine);width:16px;height:16px}
-.diario{font-family:var(--mono);font-size:.78rem;color:var(--tenue);margin:0;padding:10px 14px;list-style:none;max-height:170px;overflow:auto;background:var(--lastra);border:1px solid var(--bordo);border-radius:6px}
-.diario li{padding:2px 0;border-bottom:1px dashed var(--bordo)}
-.note{color:var(--tenue);font-size:.9rem;padding-bottom:40px}
+.campo .spiega{grid-column:1/-1;color:var(--tenue);font-size:.8rem;line-height:1.4}
+.campo.spunta{grid-template-columns:auto 1fr;align-items:start} .campo.spunta input{accent-color:var(--ruggine);width:16px;height:16px;margin-top:4px}
+.campo.spunta .spiega{grid-column:2}
+.note{color:var(--tenue);font-size:.92rem;padding-bottom:44px}
 .note p{max-width:72ch;margin:8px 0}
 </style>
-<section class="sotto">
-  <h2>Tutti i parametri</h2>
+<section class="sotto largo" aria-labelledby="tDiario">
+  <h2 id="tDiario">Diario</h2>
+  <p>Tutto quello che succede viene scritto qui: regole provate, divisioni, cicli. Puoi scaricare il diario completo in qualsiasi momento, come testo da leggere o come dati da analizzare.</p>
+  <div class="tasti">
+    <button id="bLogTxt" type="button" class="primo">Scarica il diario (.txt)</button>
+    <button id="bLogJson" type="button">Scarica i dati (.json)</button>
+  </div>
+  <ul class="diario" id="diario" aria-label="Diario"></ul>
+</section>
+<section class="sotto largo" aria-labelledby="tPar">
+  <h2 id="tPar">Tutti i parametri</h2>
   <p>I valori iniziali sono quelli dell'esperimento sul server. Cambiare il mondo fa ripartire i sassi. Cambiare l'osservatore azzera i suoi conti. Le scelte restano salvate in questo browser.</p>
   <div class="parametri" id="parametri"></div>
-  <div class="tasti" style="margin-top:14px"><button id="bPredef" type="button">Rimetti i valori iniziali</button></div>
-  <h2>Diario</h2>
-  <ul class="diario" id="diario"></ul>
-  <div class="note">
-    <p>I sassi non nascono e non muoiono: un gruppo può crescere solo raccogliendo sassi liberi. L'osservatore guarda e conta ma non tocca mai il moto. Un cerchio attorno a un gruppo indica che è nato da una divisione, con il numero della sua generazione. A ogni epoca i sassi ripartono mescolati, così ogni tabella è provata nelle stesse condizioni.</p>
-    <p>Con la selezione accesa il programma cambia qualche casella della tabella, la prova per un'epoca e la tiene solo se il punteggio non è peggiore di quello della tabella tenuta. Dopo cinque scarti di fila rimisura la tabella tenuta, per non restare fermo su un colpo di fortuna. Questa scelta la fa il programma e non il mondo dei sassi.</p>
-    <p>Quello che si vede qui è un indizio e non una prova. Una tabella che ferma il gioco va riprovata in molti mondi nuovi con le regole ferme dall'inizio: lo fa l'esperimento sul server con lo stesso modello e lo stesso osservatore. Per questo il riquadro che compare alla fine permette di copiare regole e parametri.</p>
-    <p><strong>Limiti noti dell'osservatore (23 dicembre 2026).</strong> Una revisione indipendente ha trovato un errore nel conteggio dei cicli, ora corretto: prima un ciclo riuscito, uno fallito e un altro riuscito contavano come due cicli in fila. Restano tre debolezze dichiarate. Una figlia è accettata anche se è fatta quasi tutta di sassi nuovi. Una figlia vista per una sola lettura vale come duratura se si divide subito. La somiglianza fra madre e figlia è superata spesso per puro caso. Per questo un arresto del gioco può essere un falso allarme.</p>
-    <p>Mimimmi è un'idea di Cristian Taccioli. Il nome viene dai sassi di Marte di «Fascisti su Marte».</p>
-  </div>
+  <div class="tasti"><button id="bPredef" type="button">Rimetti i valori iniziali</button></div>
+</section>
+<section class="largo note" aria-labelledby="tLim">
+  <h2 id="tLim" style="padding-top:30px;color:var(--testo)">Limiti noti</h2>
+  <p>L'osservatore è ancora indulgente. Accetta come figlia un gruppo fatto quasi tutto di sassi nuovi: per questo il disegno la segna come dubbia. Considera duratura una figlia vista una sola volta se si divide subito. La somiglianza fra madre e figlia è superata spesso per puro caso. Un arresto del gioco può quindi essere un falso allarme.</p>
+  <p>Quello che si vede qui è un indizio e non una prova. Una tabella che ferma il gioco va riprovata in molti mondi nuovi con le regole ferme: lo fa un esperimento separato su un server. Le attrazioni non simmetriche immettono energia nel sistema. I sassi non nascono e non muoiono. A ogni epoca ripartono mescolati, così ogni tabella è provata nelle stesse condizioni.</p>
+  <p>Il 23 dicembre 2026 una revisione indipendente ha trovato un errore nel conteggio dei cicli, ora corretto: prima un ciclo riuscito, uno fallito e un altro riuscito contavano come due in fila.</p>
+  <p>Mimimmi è un'idea di Cristian Taccioli. Il nome viene dai sassi di Marte di «Fascisti su Marte».</p>
 </section>
 
 <script id="nucleo">
@@ -242,7 +322,7 @@ function osserva(m){
   const ids=new Array(n).fill(-1),nr=m.nread;
   for(let q=0;q<np;q++){const big=C[q].filter(c=>P[c].length===1&&cl[c].length>=Math.max(MINSZ,Math.ceil(p.quota*m.prevSz[q])));
     if(big.length>=2){R[m.prevIds[q]].endKind=1;for(const c of big){ids[c]=R.length;R[m.prevIds[q]].figli.push(R.length);
-        R.push({kind:1,parent:m.prevIds[q],birth:nr,last:nr,szBirth:cl[c].length,szLast:cl[c].length,comp:comp[c],endKind:0,figli:[]});}}
+        R.push({kind:1,parent:m.prevIds[q],birth:nr,last:nr,szBirth:cl[c].length,szLast:cl[c].length,comp:comp[c],endKind:0,figli:[],eredi:sh.get(q*100000+c)||0});}}
     else if(big.length===1)ids[big[0]]=m.prevIds[q];}
   for(let c=0;c<n;c++){
     if(ids[c]>=0){const r=R[ids[c]];if(r.birth!==nr){r.szLast=cl[c].length;r.comp=comp[c];r.last=nr;}continue;}
@@ -264,35 +344,37 @@ function bilancio(m){
     if(r.kind===1&&valida[r.parent]){const q=r.parent,z=R[q];gen[k]=gen[q]+1;
       const ciclo=(z.kind===1&&valida[z.parent]&&z.szLast>=(1+p.crescita)*z.szBirth&&cosim(z.comp,R[z.parent].comp)>=p.simil);
       cic[k]=ciclo?cic[q]+1:0;if(gen[k]>genMax)genMax=gen[k];if(cic[k]>cicMax)cicMax=cic[k];}}
-  return {div,genMax,cicMax,nati,fus,gen};
+  return {div,genMax,cicMax,nati,fus,gen,cic,valida};
 }
-if(typeof module!=="undefined")module.exports={PREDEF,creaMondo,nuovaTabella,mutaTabella,azzeraOsservatore,unPasso,bilancio};
+if(typeof module!=="undefined")module.exports={PREDEF,creaMondo,nuovaTabella,mutaTabella,azzeraOsservatore,unPasso,osserva,bilancio,cosim};
 </script>
 
 <script>
 // ---- pagina ----
+const T={"locale": "it-IT", "lingua": "it", "si": "accesa", "no": "spenta", "meta_desc": "Mimimmi: sassi colorati che seguono solo regole di attrazione. Nessuna regola di copia. La pagina mostra dal vivo se un gruppo cresce e si divide per più generazioni e tiene un diario scaricabile.", "lede": "Sassi colorati che si attirano e si respingono. Nessuno dice loro di copiarsi. <strong>Questa pagina controlla dal vivo se cominciano a farlo da soli.<\/strong>", "come_titolo": "Come funziona", "svg1": "Tre sassi di colori diversi: una freccia piena indica attrazione e una tratteggiata repulsione", "svg2": "Cinque sassi vicini dentro un contorno tratteggiato e tre sassi liberi intorno", "svg3": "Un gruppo piccolo diventa grande e poi si divide in due gruppi", "svg4": "Albero di discendenza: una madre, una figlia che si divide e una nipote che si divide ancora", "p1_t": "Sassi e una tabella", "p1_d": "Ogni colore attira o respinge ogni altro colore. Quanto lo dice una tabella di numeri tirati a caso. È l'unica legge del mondo.", "p2_t": "Si formano gruppi", "p2_d": "I sassi che si attirano restano vicini e fanno un gruppo. Nessuno glielo ordina: succede per le sole attrazioni.", "p3_t": "Un gruppo cresce e si divide", "p3_d": "A volte un gruppo raccoglie sassi liberi, diventa grande e si spezza in due. Un osservatore guarda e segna chi è figlia di chi senza toccare nulla.", "p4_t": "Lo rifà due volte di fila?", "p4_d": "Se una figlia ricresce e si divide e poi lo rifà anche sua figlia la pagina dichiara autoreplicazione e si ferma. Negli esperimenti fatti finora sul server non è mai stata confermata.", "scopo_t": "Scopo", "scopo_d": "Capire se esistono regole di attrazione, senza alcuna regola di copia, con cui gruppi di sassi crescono e si dividono per più generazioni. È una ricerca fra leggi possibili. Non dimostra che la vita nasca così.", "avviso_t": "Avvertenza", "avviso_d": "<strong>La forza evolutiva qui è imposta da fuori.<\/strong> Con la selezione accesa è il programma che prova regole nuove e tiene solo quelle che danno più cicli e più divisioni. I sassi non scelgono nulla e nessun sasso copia nulla. Quello che si trova è una legge trovata cercando e non un'evoluzione nata da sola. Con la selezione spenta le regole cambiano solo a caso: è il confronto.", "aria_mondo": "Il mondo dei mimimmi", "aria_tela": "Sassi colorati che si muovono: i gruppi nati da una divisione sono cerchiati", "aria_legenda": "Come leggere il disegno", "aria_dati": "Regole e parametri che hanno dato autoreplicazione", "aria_tabella": "Tabella: la riga dice quanto un colore è attratto o respinto dal colore della colonna", "n_epoca": "epoca", "n_passo": "passo", "n_di": "di", "n_pps": "passi al secondo", "n_totale": "passi totali", "n_ferme": "regole ferme", "l_libero": "sasso libero", "l_gruppo": "gruppo qualunque", "l_attesa": "figlia appena nata, in attesa di conferma", "l_figlia": "figlia di una divisione: l'arco mostra quanto è ricresciuta", "l_pronta": "figlia ricresciuta abbastanza: se si divide è un ciclo", "l_ciclo": "discendenza con almeno un ciclo completo", "l_dubbia": "figlia dubbia: meno di metà dei suoi sassi viene dalla madre", "tr_titolo": "Autoreplicazione rilevata", "tr_testo": "Epoca {e}, passo {p}. Una discendenza ha fatto {n} cicli completi in fila con queste regole. Le regole sono ferme e il gioco si è fermato. Può essere un falso allarme: scarica il diario e fai riprovare queste regole.", "tr_intesta": "Mimimmi: regole che hanno dato autoreplicazione nella pagina", "tr_dove": "epoca {e}, passo {p} dell'epoca, passi totali {t}", "tr_regole": "regole: {sel}, tenute {ten}, scartate {sc}", "tr_sel_si": "selezione imposta da fuori accesa", "tr_sel_no": "cambi a caso senza selezione", "tr_tabella": "tabella (riga sente colonna, una riga dopo l'altra):", "b_copia": "Copia regole e parametri", "b_copiato": "Copiato", "b_guarda": "Continua a guardare con le regole ferme", "b_cerca": "Cerca ancora con regole nuove", "b_pausa": "Pausa", "b_riprendi": "Riprendi", "b_nuove": "Tira regole nuove", "b_mescola": "Rimescola i sassi", "b_segui": "Seleziona il gruppo più avanti", "b_log_txt": "Scarica il diario (.txt)", "b_log_json": "Scarica i dati (.json)", "b_predef": "Rimetti i valori iniziali", "v_passi": "Passi per fotogramma", "v_massima": "Velocità massima che il computer regge", "v_disegna": "Disegna i sassi (senza disegno va più veloce)", "v_evidenzia": "Metti in evidenza le discendenze", "v_fermare": "Ferma il gioco quando compare l'autoreplicazione", "s_scala": "A che punto siamo in questa epoca", "grad1": "Si formano gruppi", "grad2": "Un gruppo si divide in due", "grad3": "Una figlia ricresce abbastanza", "grad4": "Quella figlia si divide: un ciclo completo", "grad5": "Succede di nuovo di fila: autoreplicazione", "grad_breve0": "nessuno", "grad_breve1": "gruppi", "grad_breve2": "divisione", "grad_breve3": "figlia ricresciuta", "grad_breve4": "un ciclo completo", "grad_breve5": "autoreplicazione", "s_scala_nota": "Ogni epoca riparte dal primo gradino con regole diverse.", "s_scala_record": "Gradino più alto raggiunto finora: {g} ({n}), nell'epoca {e}.", "s_albero": "La discendenza più avanti", "s_albero_nota": "Per ogni figlia: quanto è ricresciuta, quanto somiglia alla madre e quanti dei suoi sassi vengono dalla madre.", "s_isp": "Gruppo selezionato", "isp_vuoto": "Clicca un gruppo nel riquadro oppure premi «Seleziona il gruppo più avanti».", "s_regole": "Le regole in prova", "r_tenute_finora": "Punteggio delle regole tenute", "r_tenute": "Regole nuove tenute", "r_scartate": "Regole nuove scartate", "pill_sel": "Selezione imposta da fuori", "pill_caso": "Regole a caso, senza selezione", "sel_spenta": "selezione spenta", "nessuna": "ancora nessuno", "t_respinge": "respinge", "t_riga": "riga sente colonna", "t_attira": "attira", "s_regole_nota": "Il punteggio guarda prima i cicli completi in fila, poi la generazione più alta, poi le divisioni valide. Lo calcola il programma alla fine di ogni epoca: i sassi non lo conoscono.", "d_titolo": "Diario", "d_testo": "Tutto quello che succede viene scritto qui: regole provate, divisioni, cicli. Puoi scaricare il diario completo in qualsiasi momento, come testo da leggere o come dati da analizzare.", "par_titolo": "Tutti i parametri", "par_testo": "I valori iniziali sono quelli dell'esperimento sul server. Cambiare il mondo fa ripartire i sassi. Cambiare l'osservatore azzera i suoi conti. Le scelte restano salvate in questo browser.", "lim_titolo": "Limiti noti", "lim_1": "L'osservatore è ancora indulgente. Accetta come figlia un gruppo fatto quasi tutto di sassi nuovi: per questo il disegno la segna come dubbia. Considera duratura una figlia vista una sola volta se si divide subito. La somiglianza fra madre e figlia è superata spesso per puro caso. Un arresto del gioco può quindi essere un falso allarme.", "lim_2": "Quello che si vede qui è un indizio e non una prova. Una tabella che ferma il gioco va riprovata in molti mondi nuovi con le regole ferme: lo fa un esperimento separato su un server. Le attrazioni non simmetriche immettono energia nel sistema. I sassi non nascono e non muoiono. A ogni epoca ripartono mescolati, così ogni tabella è provata nelle stesse condizioni.", "lim_3": "Il 23 dicembre 2026 una revisione indipendente ha trovato un errore nel conteggio dei cicli, ora corretto: prima un ciclo riuscito, uno fallito e un altro riuscito contavano come due in fila.", "crediti": "Mimimmi è un'idea di Cristian Taccioli. Il nome viene dai sassi di Marte di «Fascisti su Marte».", "riga_log": "epoca {e}, passo {p}", "riga_log_lunga": "epoca {e} · passo {p} · totale {t}", "log_titolo": "MIMIMMI · diario della simulazione", "log_esportato": "esportato:", "log_pagina": "pagina:", "log_avviso": "avvertenza: la selezione delle regole, se accesa, è imposta da fuori dal programma. Un arresto può essere un falso allarme (vedi i limiti noti nella pagina).", "log_parametri": "parametri:", "log_stato": "stato: epoca {e}, passo {p}, passi totali {t} | selezione {sel} | regole nuove tenute {ten}, scartate {sc} | gradino di questa epoca {g} ({gn}) | gradino più alto {pg} (epoca {pe})", "log_tab_ora": "tabella in prova ora (riga sente colonna):", "log_epoche": "epoche concluse", "log_epoca": "epoca {n} | {es} | cicli in fila {c}, generazione {g}, divisioni valide {d} | gradino {gr} ({grn})", "log_tabella": "tabella", "log_epoca_corso": "epoca {n} (in corso) | cicli in fila {c}, generazione {g}, divisioni valide {d} | gradino {gr} ({grn})", "log_eventi": "eventi", "log_tagliati": "(i primi {n} eventi sono stati tolti per non occupare troppa memoria)", "es_interrotta": "interrotta a mano", "es_prime": "prime regole misurate", "es_rimisurate": "regole tenute rimisurate", "es_tenute": "regole nuove TENUTE", "es_scartate": "regole nuove SCARTATE", "es_caso": "regole cambiate a caso", "punteggio": "cicli {c}, generazione {g}, divisioni {d}", "ev_figlia": "gruppo {k} ({n} sassi, {e} della madre)", "ev_divisione": "il gruppo {m} ({n} sassi) si divide in", "ev_conferma": "divisione del gruppo {m} confermata: le figlie durano", "ev_ciclo1": "primo ciclo completo: una figlia è ricresciuta e si è divisa", "ev_cicli": "cicli completi in fila: {n}", "ev_gradino": "raggiunto il gradino {n}:", "ev_auto": "AUTOREPLICAZIONE RILEVATA: regole ferme, gioco fermo", "ev_auto_continua": "autoreplicazione rilevata ma il gioco continua perché l'arresto è spento", "ev_memoria": "memoria dell'osservatore azzerata", "ev_rimisurate": "regole tenute rimisurate:", "ev_prime": "prime regole misurate:", "ev_tenute": "regole nuove TENUTE:", "ev_scartate": "regole nuove SCARTATE:", "ev_torna": "Si torna a quelle di prima", "ev_caso": "le regole cambiano a caso. Epoca chiusa con", "ev_scarica_no": "il browser non ha permesso di scaricare il file", "ev_selezione_si": "selezione accesa: forza imposta da fuori", "ev_selezione_no": "selezione spenta: le regole cambiano solo a caso", "ev_simm_si": "tabella simmetrica", "ev_simm_no": "tabella libera", "ev_mondo_nuovo": "mondo nuovo:", "ev_oss_cambiato": "osservatore cambiato:", "ev_par_cambiato": "parametro cambiato:", "ev_nuove_mano": "regole tirate di nuovo a mano", "ev_mescola": "sassi rimescolati, stesse regole", "ev_cerca_ancora": "si cerca ancora con regole nuove", "ev_predef": "valori iniziali rimessi", "ev_avvio": "inizio: regole tirate a caso", "m_attesa": "in attesa", "m_gen": "gen {g}", "m_ciclo1": "1 ciclo", "m_cicli": "{n} cicli", "or_divisione": "divisione", "or_fusione": "fusione", "or_frammento": "frammento", "or_nulla": "sassi liberi", "al_nessuna": "In questa epoca nessun gruppo vivo è nato da una divisione. Per ora i gruppi nascono solo da sassi liberi o da fusioni.", "al_capo": "Capostipite: gruppo di {n} sassi nato da {o}.", "al_viva": "Generazione {g}, viva ora: nata con {a} sassi ({e} della madre), adesso ne ha {c} ({x}%).", "al_passata": "Generazione {g}: nata con {a} sassi ({e} della madre), arrivata a {c} ({x}%) prima di dividersi.", "gt_conf": "divisione confermata", "gt_attesa": "in attesa di conferma", "gt_crescita": "crescita {x}% su {s}%", "gt_simil": "somiglianza {v}", "gt_eredi": "sassi della madre {e}/{n}", "gt_divisa": "si è divisa", "gt_cicli": "cicli in fila: {n}", "isp_gruppo": "Gruppo", "isp_num": "n. {k} dell'epoca {e}", "isp_origine": "Nato da", "isp_sassi": "Sassi", "isp_sassi_v": "{a} alla nascita, {c} ora ({x}%)", "isp_eredi": "Sassi presi dalla madre", "isp_simil": "Somiglianza con la madre", "isp_gen": "Generazione", "isp_cicli": "Cicli completi in fila", "isp_stato": "Stato", "st_viva": "vivo", "st_divisa": "si è diviso in {n}", "st_fusa": "si è fuso o ha scambiato sassi", "st_sciolta": "si è sciolto", "isp_colori": "Colori dei sassi del gruppo", "fr_avvio": "La simulazione sta partendo.", "fr_trovato": "Autoreplicazione rilevata. Le regole sono ferme e il gioco si è fermato. Può essere un falso allarme: scarica il diario e fai riprovare le regole.", "fr_ferme": "Regole ferme dopo la rilevazione: stai guardando lo stesso mondo andare avanti.", "fr_base": "Epoca {e}. {che} Finora {g} gruppi e {d} divisioni valide. Gradino raggiunto: {grad}. {manca}", "fr_prime": "Il programma sta misurando le prime regole.", "fr_nuove": "Il programma sta provando regole nuove: se fanno meglio le tiene.", "fr_rimisura": "Il programma sta rimisurando le regole tenute.", "fr_caso": "Le regole cambiano a caso, senza selezione.", "manca0": "Non si è ancora formato nessun gruppo.", "manca1": "Manca la prima divisione.", "manca2": "Ora serve una figlia che ricresca.", "manca3": "Ora quella figlia deve dividersi a sua volta.", "manca4": "Manca il secondo ciclo di fila.", "fr_pausa": "In pausa.", "g_mondo": "Mondo", "g_moto": "Moto", "g_regole": "Regole", "g_oss": "Osservatore", "c_N": "Numero di sassi", "d_N": "Quanti sassi ci sono nel mondo. Non nascono e non muoiono.", "c_K": "Numero di colori", "d_K": "Quanti tipi di sasso. La tabella ha una casella per ogni coppia di colori.", "c_L": "Lato del mondo", "d_L": "Quanto è grande il piano. Più è grande più i sassi sono radi. I bordi sono collegati fra loro.", "c_forza": "Intensità delle forze", "d_forza": "Moltiplica tutte le attrazioni e le repulsioni.", "c_inerzia": "Inerzia", "d_inerzia": "Tempo in cui la velocità di un sasso si dimezza. Più è alto più i sassi scivolano.", "c_rumore": "Rumore", "d_rumore": "Piccole spinte casuali su ogni sasso, come un'agitazione termica.", "c_beta": "Distanza di repulsione", "d_beta": "Sotto questa distanza tutti i sassi si respingono, qualunque sia il colore.", "c_dt": "Passo di tempo", "d_dt": "Quanto tempo simulato passa a ogni passo. Più è piccolo più il calcolo è preciso e lento.", "c_epoca": "Durata di un'epoca", "d_epoca": "Passi dopo i quali il programma cambia le regole.", "c_caselle": "Caselle cambiate a ogni epoca", "d_caselle": "Quante caselle della tabella vengono ritirate a caso. Se sono tutte la tabella è nuova ogni volta.", "c_selezione": "Selezione imposta da fuori", "d_selezione": "Il programma tiene le regole nuove solo se il punteggio non peggiora. Spenta: le regole cambiano solo a caso.", "c_simm": "Tabella simmetrica", "d_simm": "Azione uguale a reazione: se il rosso attira il blu allora il blu attira il rosso allo stesso modo. Così non entra energia.", "c_minsz": "Taglia minima di un gruppo", "d_minsz": "Quanti sassi a contatto servono perché l'osservatore li chiami gruppo.", "c_rb": "Distanza di contatto", "d_rb": "Due sassi più vicini di così sono considerati dello stesso gruppo.", "c_ogni": "Passi fra due letture", "d_ogni": "Ogni quanti passi l'osservatore guarda il mondo.", "c_quota": "Taglia minima di una figlia", "d_quota": "Una figlia conta solo se ha almeno questa parte dei sassi che aveva la madre.", "c_durata": "Durata minima di una figlia", "d_durata": "Letture che una figlia deve durare perché la divisione sia confermata.", "c_crescita": "Crescita richiesta", "d_crescita": "Quanto deve ricrescere una figlia prima di dividersi perché valga come ciclo.", "c_simil": "Somiglianza richiesta", "d_simil": "Quanto devono somigliarsi i colori di madre e figlia. 1 vuol dire uguali.", "c_cicli": "Cicli in fila per fermarsi", "d_cicli": "Quanti cicli completi di seguito nella stessa discendenza valgono come autoreplicazione."};
 const COLORI=["#e2a03f","#d9683f","#efe4d8","#7fc4d6","#8a9a5b","#a878b0","#5f86c4","#e58fa0"];
+const TINTE={figlia:"127,196,214",pronta:"155,211,106",ciclo:"242,193,78",attesa:"185,165,149",dubbia:"224,112,63"};
 const CAMPI=[
-  {g:"Mondo",k:"N",t:"Numero di sassi",min:200,max:2400,step:100,riavvia:true},
-  {g:"Mondo",k:"K",t:"Numero di colori",min:2,max:8,step:1,riavvia:true},
-  {g:"Mondo",k:"L",t:"Lato del mondo",min:12,max:44,step:1,riavvia:true},
-  {g:"Moto",k:"forza",t:"Intensità delle forze",min:1,max:30,step:1},
-  {g:"Moto",k:"inerzia",t:"Inerzia: tempo in cui la velocità si dimezza",min:0.01,max:0.2,step:0.01},
-  {g:"Moto",k:"rumore",t:"Rumore: agitazione casuale",min:0,max:1,step:0.05},
-  {g:"Moto",k:"beta",t:"Distanza sotto cui tutti si respingono",min:0.1,max:0.6,step:0.05},
-  {g:"Moto",k:"dt",t:"Passo di tempo",min:0.005,max:0.03,step:0.005},
-  {g:"Regole",k:"epoca",t:"Passi prima che le regole cambino",min:2000,max:40000,step:1000},
-  {g:"Regole",k:"caselle",t:"Caselle della tabella cambiate a ogni epoca",min:1,max:64,step:1},
-  {g:"Regole",k:"selezione",t:"Selezione imposta da fuori: tieni le regole nuove solo se fanno meglio",spunta:true},
-  {g:"Regole",k:"simm",t:"Tabella simmetrica: azione uguale a reazione",spunta:true},
-  {g:"Osservatore",k:"minsz",t:"Sassi minimi per contare come gruppo",min:3,max:20,step:1,oss:true},
-  {g:"Osservatore",k:"rb",t:"Distanza di contatto fra sassi",min:0.3,max:0.9,step:0.05,oss:true},
-  {g:"Osservatore",k:"ogni",t:"Passi fra due letture",min:10,max:200,step:10,oss:true},
-  {g:"Osservatore",k:"quota",t:"Taglia minima di una figlia rispetto alla madre",min:0.05,max:0.5,step:0.05,pct:true,oss:true},
-  {g:"Osservatore",k:"durata",t:"Letture che una figlia deve durare",min:1,max:20,step:1,oss:true},
-  {g:"Osservatore",k:"crescita",t:"Crescita richiesta alla figlia prima di dividersi",min:0,max:1,step:0.05,pct:true,oss:true},
-  {g:"Osservatore",k:"simil",t:"Somiglianza richiesta fra madre e figlia",min:0.5,max:1,step:0.01,oss:true},
-  {g:"Osservatore",k:"cicli",t:"Cicli completi in fila per dire autoreplicazione",min:1,max:5,step:1}
+  {g:"mondo",k:"N",min:200,max:2400,step:100,riavvia:true},
+  {g:"mondo",k:"K",min:2,max:8,step:1,riavvia:true},
+  {g:"mondo",k:"L",min:12,max:44,step:1,riavvia:true},
+  {g:"moto",k:"forza",min:1,max:30,step:1},
+  {g:"moto",k:"inerzia",min:0.01,max:0.2,step:0.01},
+  {g:"moto",k:"rumore",min:0,max:1,step:0.05},
+  {g:"moto",k:"beta",min:0.1,max:0.6,step:0.05},
+  {g:"moto",k:"dt",min:0.005,max:0.03,step:0.005},
+  {g:"regole",k:"epoca",min:2000,max:40000,step:1000},
+  {g:"regole",k:"caselle",min:1,max:64,step:1},
+  {g:"regole",k:"selezione",spunta:true},
+  {g:"regole",k:"simm",spunta:true},
+  {g:"oss",k:"minsz",min:3,max:20,step:1,oss:true},
+  {g:"oss",k:"rb",min:0.3,max:0.9,step:0.05,oss:true},
+  {g:"oss",k:"ogni",min:10,max:200,step:10,oss:true},
+  {g:"oss",k:"quota",min:0.05,max:0.5,step:0.05,pct:true,oss:true},
+  {g:"oss",k:"durata",min:1,max:20,step:1,oss:true},
+  {g:"oss",k:"crescita",min:0,max:1,step:0.05,pct:true,oss:true},
+  {g:"oss",k:"simil",min:0.5,max:1,step:0.01,oss:true},
+  {g:"oss",k:"cicli",min:1,max:5,step:1}
 ];
 const $=i=>document.getElementById(i);
 const P=Object.assign({},PREDEF);
@@ -300,102 +382,203 @@ try{const s=JSON.parse(localStorage.getItem("mimimmi-parametri")||"null");
   if(s)for(const c of CAMPI){const v=s[c.k];if(c.spunta){if(typeof v==="boolean")P[c.k]=v;}else if(typeof v==="number"&&v>=c.min&&v<=c.max)P[c.k]=v;}}catch(e){}
 function salva(){try{localStorage.setItem("mimimmi-parametri",JSON.stringify(P));}catch(e){}}
 function fmt(c,v){if(c.pct)return Math.round(v*100)+"%";return String(Math.round(v*1000)/1000);}
+function num(v){return v.toLocaleString(T.locale);}
+function metti(s,o){return s.replace(/\{(\w+)\}/g,(m,k)=>(k in o?o[k]:m));}
 
-let mondo,epoca=1,passoEpoca=0,totale=0,ferme=false,inPausa=false,ultimoCicli=0,ultimaDiv=0,trovato=false;
+let mondo,epoca=1,passoEpoca=0,totale=0,ferme=false,inPausa=false,trovato=false;
+let genitore=null,rifiuti=0,tenute=0,scartate=0,rimisura=false,prova="prime";
+let visti=0,confermate=new Set(),ultimoCicli=0,gradino=0,primato={g:0,ep:0},ultimoB=null,classe=new Int8Array(0),impulsi=[],scelto=-1;
+const LOG=[],EP=[];let scartiLog=0;
 const tela=$("tela"),ctx=tela.getContext("2d");
-function scrivi(t){const li=document.createElement("li");li.textContent="epoca "+epoca+" · "+t;const d=$("diario");d.prepend(li);while(d.children.length>60)d.lastChild.remove();}
+
+// ---- diario ----
+function evento(tipo,testo,dati){const e={epoca,passo:passoEpoca,totale,tipo,testo};if(dati)e.dati=dati;LOG.push(e);if(LOG.length>30000){LOG.splice(0,5000);scartiLog+=5000;}
+  const li=document.createElement("li");li.className="t-"+tipo;li.textContent=metti(T.riga_log,{e:epoca,p:passoEpoca})+" · "+testo;const d=$("diario");d.prepend(li);while(d.children.length>200)d.lastChild.remove();}
+function tabellaTesto(){const a=[];for(let i=0;i<mondo.K*mondo.K;i++)a.push(mondo.A[i].toFixed(4));return a.join(":");}
+function parametriTesto(){return CAMPI.map(c=>c.k+"="+P[c.k]).join(" ");}
+function scarica(nome,testo,tipo){try{const u=URL.createObjectURL(new Blob([testo],{type:tipo}));const a=document.createElement("a");a.href=u;a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);}catch(e){evento("nota",T.ev_scarica_no);}}
+function timbro(){const d=new Date(),z=n=>String(n).padStart(2,"0");return d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+"-"+z(d.getHours())+z(d.getMinutes());}
+function logTxt(){const b=ultimoB||bilancio(mondo);const r=[];
+  r.push(T.log_titolo);r.push(T.log_esportato+" "+new Date().toISOString());r.push(T.log_pagina+" "+location.href);
+  r.push(T.log_avviso);r.push("");
+  r.push(T.log_parametri+" "+parametriTesto());
+  r.push(metti(T.log_stato,{e:epoca,p:passoEpoca,t:totale,sel:P.selezione?T.si:T.no,ten:tenute,sc:scartate,g:gradino,gn:T["grad_breve"+gradino],pg:primato.g,pe:primato.ep}));
+  r.push(T.log_tab_ora+" "+tabellaTesto());r.push("");r.push("--- "+T.log_epoche+" ---");
+  for(const e of EP)r.push(metti(T.log_epoca,{n:e.epoca,es:T["es_"+e.esito],c:e.punti[0],g:e.punti[1],d:e.punti[2],gr:e.gradino,grn:T["grad_breve"+e.gradino]})+" | "+T.log_tabella+" "+e.tabella);
+  r.push(metti(T.log_epoca_corso,{n:epoca,c:b.cicMax,g:b.genMax,d:b.div,gr:gradino,grn:T["grad_breve"+gradino]}));
+  r.push("");r.push("--- "+T.log_eventi+" ---");if(scartiLog)r.push(metti(T.log_tagliati,{n:scartiLog}));
+  for(const e of LOG)r.push("["+metti(T.riga_log_lunga,{e:e.epoca,p:e.passo,t:e.totale})+"] "+e.tipo+": "+e.testo);
+  return r.join("\n")+"\n";}
+function logJson(){const b=ultimoB||bilancio(mondo);return JSON.stringify({formato:"mimimmi-diario-1",esportato:new Date().toISOString(),pagina:location.href,lingua:T.lingua,avviso:T.log_avviso,parametri:Object.assign({},P),
+  stato:{epoca,passo:passoEpoca,passi_totali:totale,regole_ferme:ferme,autoreplicazione_rilevata:trovato,selezione:P.selezione,regole_tenute:tenute,regole_scartate:scartate,gradino,gradino_piu_alto:primato,in_corso:{cicli_in_fila:b.cicMax,generazione:b.genMax,divisioni_valide:b.div,gruppi:mondo.gruppi.length},tabella:tabellaTesto()},
+  epoche:EP,eventi_tagliati:scartiLog,eventi:LOG},null,1);}
+
+// ---- tabella, punteggio, selezione ----
 function disegnaTabella(){const K=mondo.K,t=$("tabella");t.textContent="";t.style.gridTemplateColumns="18px repeat("+K+",1fr)";t.append(document.createElement("span"));
   for(let b=0;b<K;b++){const s=document.createElement("span");s.className="tipo";s.style.background=COLORI[b];t.append(s);}
   for(let a=0;a<K;a++){const s=document.createElement("span");s.className="tipo";s.style.background=COLORI[a];t.append(s);
     for(let b=0;b<K;b++){const v=mondo.A[a*K+b],c=document.createElement("span"),f=Math.min(1,Math.abs(v));
-      c.style.background=v>=0?"rgba(127,196,214,"+(0.12+0.7*f)+")":"rgba(217,104,63,"+(0.12+0.7*f)+")";c.style.color=f>0.45?"#17110f":"#efe4d8";
-      if(K<=6)c.textContent=(v>=0?"+":"−")+Math.abs(v).toFixed(1);c.title=(v>=0?"attira ":"respinge ")+Math.abs(v).toFixed(2);t.append(c);}}}
-function azzeraConti(){ultimoCicli=0;ultimaDiv=0;}
-let genitore=null,rifiuti=0,tenute=0,scartate=0,rimisura=false;
+      c.style.background=v>=0?"rgba(127,196,214,"+(0.12+0.7*f)+")":"rgba(224,112,63,"+(0.12+0.7*f)+")";c.style.color=f>0.45?"#14100e":"#f1e7dc";
+      if(K<=6)c.textContent=(v>=0?"+":"−")+Math.abs(v).toFixed(1);c.title=(v>=0?T.t_attira:T.t_respinge)+" "+Math.abs(v).toFixed(2);t.append(c);}}}
 function punti(b){return [b.cicMax,b.genMax,b.div];}
 function meglioOUguale(a,b){for(let i=0;i<3;i++){if(a[i]>b[i])return true;if(a[i]<b[i])return false;}return true;}
-function dici(p){return "cicli "+p[0]+", generazione "+p[1]+", divisioni "+p[2];}
-function azzeraSelezione(){genitore=null;rifiuti=0;tenute=0;scartate=0;rimisura=false;}
+function dici(p){return metti(T.punteggio,{c:p[0],g:p[1],d:p[2]});}
+function azzeraSelezione(){genitore=null;rifiuti=0;tenute=0;scartate=0;rimisura=false;prova=P.selezione?"prime":"caso";}
+function azzeraEpoca(){visti=0;confermate=new Set();ultimoCicli=0;gradino=0;impulsi=[];scelto=-1;ultimoB=null;classe=new Int8Array(mondo.N);}
 function mescola(){for(let i=0;i<mondo.N;i++){mondo.x[i]=Math.random()*mondo.L;mondo.y[i]=Math.random()*mondo.L;mondo.vx[i]=mondo.vy[i]=0;}}
-function aggiornaPunti(){$("sTenute").textContent=!P.selezione?"selezione spenta":(genitore?dici(genitore.p):"ancora nessuna");$("sAcc").textContent=tenute;$("sScar").textContent=scartate;
-  $("pillolaSel").textContent=P.selezione?"Selezione imposta da fuori":"Regole a caso, senza selezione";$("pillolaSel").classList.toggle("fuori",P.selezione);}
-function creaTutto(perche){mondo=creaMondo(P,Math.random);nuovaTabella(mondo,P.simm);azzeraSelezione();aggiornaPunti();epoca=1;passoEpoca=0;ferme=false;trovato=false;azzeraConti();$("trovato").hidden=true;disegnaTabella();if(perche)scrivi(perche);}
-function nuovaEpoca(tutte){
-  if(tutte){nuovaTabella(mondo,P.simm);azzeraSelezione();}
-  else if(P.selezione){const p=punti(bilancio(mondo));
-    if(genitore===null||rimisura){genitore={A:mondo.A.slice(),p};rifiuti=0;scrivi((rimisura?"regole tenute rimisurate: ":"prime regole misurate: ")+dici(p));rimisura=false;}
-    else if(meglioOUguale(p,genitore.p)){genitore={A:mondo.A.slice(),p};tenute++;rifiuti=0;scrivi("regole nuove TENUTE: "+dici(p));}
-    else{mondo.A.set(genitore.A);scartate++;rifiuti++;scrivi("regole nuove SCARTATE: "+dici(p)+". Si torna a quelle di prima");}
-    if(rifiuti>=5)rimisura=true;else mutaTabella(mondo,P.caselle,P.simm);}
-  else{scrivi("nessuna autoreplicazione: le regole cambiano a caso");mutaTabella(mondo,P.caselle,P.simm);}
-  mescola();azzeraOsservatore(mondo);epoca++;passoEpoca=0;trovato=false;azzeraConti();disegnaTabella();aggiornaPunti();}
-function aggiornaStato(){$("epoca").textContent=epoca;$("passo").textContent=passoEpoca;$("durata").textContent=ferme?"regole ferme":P.epoca;$("totale").textContent=totale.toLocaleString("it-IT");
-  $("statoRegole").textContent=ferme?"Regole ferme":"Le regole cambiano";$("pillola").classList.toggle("ferme",ferme);}
-function testoTrovato(){const a=[];for(let i=0;i<mondo.K*mondo.K;i++)a.push(mondo.A[i].toFixed(4));
-  return "Mimimmi: regole che hanno dato autoreplicazione nella pagina\n"+
-    "epoca "+epoca+", passo "+passoEpoca+" dell'epoca, passi totali "+totale+"\n"+
-    "mondo: sassi="+mondo.N+" colori="+mondo.K+" lato="+mondo.L+"\n"+
-    "moto: forza="+P.forza+" inerzia="+P.inerzia+" rumore="+P.rumore+" repulsione="+P.beta+" passo_di_tempo="+P.dt+"\n"+
-    "osservatore: gruppo>="+P.minsz+" contatto="+P.rb+" lettura_ogni="+P.ogni+" figlia>="+Math.round(P.quota*100)+"% durata>="+P.durata+" crescita>="+Math.round(P.crescita*100)+"% somiglianza>="+P.simil+" cicli="+P.cicli+"\n"+
-    "regole: "+(P.selezione?"selezione imposta da fuori accesa":"cambi a caso senza selezione")+", tenute "+tenute+", scartate "+scartate+"\n"+
-    "tabella (riga sente colonna, una riga dopo l'altra): "+a.join(":");}
-function rilevata(){ferme=true;trovato=true;inPausa=true;$("bPausa").textContent="Riprendi";
-  $("trovatoTesto").textContent="Epoca "+epoca+", passo "+passoEpoca+". Una discendenza ha fatto "+P.cicli+" cicli completi in fila con queste regole. Le regole sono ferme e il gioco si è fermato.";
-  $("trovatoDati").value=testoTrovato();$("trovato").hidden=false;scrivi("AUTOREPLICAZIONE RILEVATA: regole ferme, gioco fermo");aggiornaStato();}
-function disegna(b){
-  const W=tela.width,L=mondo.L,s=W/L,N=mondo.N;ctx.fillStyle="#0f0b0a";ctx.fillRect(0,0,W,W);const rr=Math.max(1.6,0.15*s);
-  for(let k=0;k<mondo.K;k++){ctx.fillStyle=COLORI[k];ctx.beginPath();for(let i=k;i<N;i+=mondo.K){const px=mondo.x[i]*s,py=mondo.y[i]*s;ctx.moveTo(px+rr,py);ctx.arc(px,py,rr,0,6.2832);}ctx.fill();}
-  ctx.lineWidth=1.5;ctx.font="500 13px 'IBM Plex Mono',monospace";ctx.textAlign="center";
-  for(const g of mondo.gruppi){const ge=b.gen[g.id]||0;if(ge<1)continue;const i0=g.membri[0];let sx=0,sy=0,rm=0;
-    for(const i of g.membri){let dx=mondo.x[i]-mondo.x[i0],dy=mondo.y[i]-mondo.y[i0];if(dx>L/2)dx-=L;else if(dx<-L/2)dx+=L;if(dy>L/2)dy-=L;else if(dy<-L/2)dy+=L;sx+=dx;sy+=dy;}
-    const cx=mondo.x[i0]+sx/g.membri.length,cy=mondo.y[i0]+sy/g.membri.length;
-    for(const i of g.membri){let dx=mondo.x[i]-cx,dy=mondo.y[i]-cy;if(dx>L/2)dx-=L;else if(dx<-L/2)dx+=L;if(dy>L/2)dy-=L;else if(dy<-L/2)dy+=L;rm=Math.max(rm,Math.hypot(dx,dy));}
-    const px=((cx%L)+L)%L*s,py=((cy%L)+L)%L*s;ctx.strokeStyle="rgba(127,196,214,.75)";ctx.beginPath();ctx.arc(px,py,(rm+0.5)*s,0,6.2832);ctx.stroke();
-    ctx.fillStyle="#7fc4d6";ctx.fillText(String(ge),px,Math.max(12,py-(rm+0.7)*s));}
-}
-let contaPassi=0,contaDa=performance.now();
-let ultimoB=null;
-function avanza(){const letto=(mondo.passo%P.ogni===0);unPasso(mondo);passoEpoca++;totale++;contaPassi++;
-  if(letto)ultimoB=controlla();
-  if(!ferme&&!inPausa&&passoEpoca>=P.epoca){nuovaEpoca(false);ultimoB=null;}}
-function controlla(){const b=bilancio(mondo);
-  if(b.div>ultimaDiv){scrivi("divisioni valide: "+b.div);ultimaDiv=b.div;}
-  if(b.cicMax>ultimoCicli){scrivi(b.cicMax===1?"primo ciclo completo: una figlia è cresciuta e si è divisa":"cicli completi in fila: "+b.cicMax);ultimoCicli=b.cicMax;}
-  if(!ferme&&b.cicMax>=P.cicli){if($("fermare").checked)rilevata();else if(!trovato){trovato=true;scrivi("autoreplicazione rilevata ma il gioco continua perché l'arresto è spento");}}
-  if(mondo.R.length>40000){azzeraOsservatore(mondo);azzeraConti();scrivi("memoria dell'osservatore azzerata");}
+function aggiornaPunti(){$("sTenute").textContent=!P.selezione?T.sel_spenta:(genitore?dici(genitore.p):T.nessuna);$("sAcc").textContent=tenute;$("sScar").textContent=scartate;
+  $("pillolaSel").textContent=P.selezione?T.pill_sel:T.pill_caso;$("pillolaSel").classList.toggle("fuori",P.selezione);}
+function chiudiEpoca(esito,p){EP.push({epoca,esito,punti:p,gradino,tabella:tabellaTesto()});if(EP.length>5000)EP.shift();}
+function creaTutto(perche){mondo=creaMondo(P,Math.random);nuovaTabella(mondo,P.simm);azzeraSelezione();azzeraEpoca();epoca=1;passoEpoca=0;ferme=false;trovato=false;$("trovato").hidden=true;disegnaTabella();aggiornaPunti();if(perche)evento("nota",perche);}
+function nuovaEpoca(tutte){const p=punti(bilancio(mondo));
+  if(tutte){chiudiEpoca("interrotta",p);nuovaTabella(mondo,P.simm);azzeraSelezione();}
+  else if(P.selezione){
+    if(genitore===null||rimisura){const era=rimisura;genitore={A:mondo.A.slice(),p};rifiuti=0;rimisura=false;chiudiEpoca(era?"rimisurate":"prime",p);evento("regole",(era?T.ev_rimisurate:T.ev_prime)+" "+dici(p));}
+    else if(meglioOUguale(p,genitore.p)){genitore={A:mondo.A.slice(),p};tenute++;rifiuti=0;chiudiEpoca("tenute",p);evento("regole",T.ev_tenute+" "+dici(p));}
+    else{chiudiEpoca("scartate",p);mondo.A.set(genitore.A);scartate++;rifiuti++;evento("regole",T.ev_scartate+" "+dici(p)+". "+T.ev_torna);}
+    if(rifiuti>=5){rimisura=true;prova="rimisura";}else{mutaTabella(mondo,P.caselle,P.simm);prova="nuove";}}
+  else{chiudiEpoca("caso",p);evento("regole",T.ev_caso+" "+dici(p));mutaTabella(mondo,P.caselle,P.simm);prova="caso";}
+  mescola();azzeraOsservatore(mondo);azzeraEpoca();epoca++;passoEpoca=0;trovato=false;disegnaTabella();aggiornaPunti();aggiornaPannelli();}
+
+// ---- lettura dell'osservatore: eventi, gradini, classi ----
+function centro(membri){const L=mondo.L,i0=membri[0];let sx=0,sy=0;
+  for(const i of membri){let dx=mondo.x[i]-mondo.x[i0],dy=mondo.y[i]-mondo.y[i0];if(dx>L/2)dx-=L;else if(dx<-L/2)dx+=L;if(dy>L/2)dy-=L;else if(dy<-L/2)dy+=L;sx+=dx;sy+=dy;}
+  const cx=mondo.x[i0]+sx/membri.length,cy=mondo.y[i0]+sy/membri.length;let rm=0;
+  for(const i of membri){let dx=mondo.x[i]-cx,dy=mondo.y[i]-cy;if(dx>L/2)dx-=L;else if(dx<-L/2)dx+=L;if(dy>L/2)dy-=L;else if(dy<-L/2)dy+=L;const d=Math.hypot(dx,dy);if(d>rm)rm=d;}
+  return {x:((cx%L)+L)%L,y:((cy%L)+L)%L,r:rm};}
+function controlla(){const b=bilancio(mondo),R=mondo.R;ultimoB=b;
+  const perId=new Map();for(const g of mondo.gruppi)perId.set(g.id,g);
+  const nuove=new Map();for(let k=visti;k<R.length;k++){const r=R[k];if(r.kind===1){if(!nuove.has(r.parent))nuove.set(r.parent,[]);nuove.get(r.parent).push(k);}}visti=R.length;
+  for(const [m,figlie] of nuove){const pezzi=figlie.map(k=>metti(T.ev_figlia,{k,n:R[k].szBirth,e:R[k].eredi}));
+    evento("divisione",metti(T.ev_divisione,{m,n:R[m].szLast})+" "+pezzi.join(" + "),{madre:m,sassi_madre:R[m].szLast,figlie:figlie.map(k=>({gruppo:k,sassi:R[k].szBirth,sassi_della_madre:R[k].eredi}))});
+    for(const k of figlie){const g=perId.get(k);if(g){const c=centro(g.membri);impulsi.push({x:c.x,y:c.y,t:performance.now()});break;}}}
+  for(let k=0;k<R.length;k++)if(b.valida[k]&&!confermate.has(k)){confermate.add(k);evento("conferma",metti(T.ev_conferma,{m:k}),{madre:k});}
+  if(b.cicMax>ultimoCicli){ultimoCicli=b.cicMax;evento("ciclo",b.cicMax===1?T.ev_ciclo1:metti(T.ev_cicli,{n:b.cicMax}),{cicli_in_fila:b.cicMax});}
+  let g=mondo.gruppi.length>0?1:0;if(b.div>=1){g=2;for(let k=0;k<R.length;k++){const r=R[k];if(r.kind===1&&b.valida[r.parent]&&r.szLast>=(1+P.crescita)*r.szBirth){g=3;break;}}}
+  if(b.cicMax>=1)g=4;if(b.cicMax>=P.cicli)g=5;
+  if(g>gradino){gradino=g;if(g>=3)evento("gradino",metti(T.ev_gradino,{n:g})+" "+T["grad"+g]);if(g>primato.g)primato={g,ep:epoca};}
+  classe.fill(0);for(const gr of mondo.gruppi){const c=R[gr.id].kind===1?2:1;for(const i of gr.membri)classe[i]=c;}
+  if(!ferme&&b.cicMax>=P.cicli){if($("fermare").checked)rilevata();else if(!trovato){trovato=true;evento("auto",T.ev_auto_continua);}}
+  if(R.length>40000){azzeraOsservatore(mondo);visti=0;confermate=new Set();ultimoCicli=0;scelto=-1;evento("nota",T.ev_memoria);}
   return b;}
+function testoTrovato(){return T.tr_intesta+"\n"+metti(T.tr_dove,{e:epoca,p:passoEpoca,t:totale})+"\n"+T.log_parametri+" "+parametriTesto()+"\n"+
+  metti(T.tr_regole,{sel:P.selezione?T.tr_sel_si:T.tr_sel_no,ten:tenute,sc:scartate})+"\n"+T.tr_tabella+" "+tabellaTesto();}
+function rilevata(){ferme=true;trovato=true;inPausa=true;$("bPausa").textContent=T.b_riprendi;
+  $("trovatoTesto").textContent=metti(T.tr_testo,{e:epoca,p:passoEpoca,n:P.cicli});$("trovatoDati").value=testoTrovato();$("trovato").hidden=false;evento("auto",T.ev_auto);aggiornaPannelli();}
+
+// ---- disegno ----
+function anello(px,py,pr,da,a){ctx.beginPath();ctx.arc(px,py,pr,da,a);ctx.stroke();}
+function disegna(){const b=ultimoB||bilancio(mondo),R=mondo.R,W=tela.width,L=mondo.L,s=W/L,N=mondo.N,K=mondo.K,ev=$("evidenzia").checked;
+  ctx.setLineDash([]);ctx.globalAlpha=1;ctx.fillStyle="#0d0a09";ctx.fillRect(0,0,W,W);const rr=Math.max(2,0.16*s),alfa=ev?[0.36,0.72,1]:[1,1,1];
+  for(let c=0;c<3;c++){ctx.globalAlpha=alfa[c];for(let k=0;k<K;k++){ctx.fillStyle=COLORI[k];ctx.beginPath();let n=0;
+    for(let i=k;i<N;i+=K){if(classe[i]!==c)continue;const px=mondo.x[i]*s,py=mondo.y[i]*s;ctx.moveTo(px+rr,py);ctx.arc(px,py,rr,0,6.2832);n++;}if(n)ctx.fill();}}
+  ctx.globalAlpha=1;const centri=new Map();for(const g of mondo.gruppi)if(R[g.id])centri.set(g.id,centro(g.membri));
+  ctx.font="500 "+Math.round(W/64)+"px 'IBM Plex Mono',monospace";ctx.textAlign="center";
+  for(const g of mondo.gruppi){const r=R[g.id];if(!r)continue;const c=centri.get(g.id),px=c.x*s,py=c.y*s,pr=(c.r+0.55)*s;
+    if(r.kind!==1){ctx.strokeStyle="rgba(241,231,220,.22)";ctx.lineWidth=1;anello(px,py,pr,0,6.2832);continue;}
+    const conf=b.valida[r.parent],cic=b.cic[g.id]||0,cresc=Math.max(0,r.szLast/r.szBirth-1),fraz=P.crescita>0?Math.min(1,cresc/P.crescita):1,dubbia=r.eredi<0.5*r.szBirth;
+    if(mondo.nread-r.birth<=12){for(const f of R[r.parent].figli){if(f<=g.id||!centri.has(f))continue;const o=centri.get(f);if(Math.abs(o.x-c.x)<L/2&&Math.abs(o.y-c.y)<L/2){ctx.strokeStyle="rgba(241,231,220,.5)";ctx.lineWidth=1.5;ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(o.x*s,o.y*s);ctx.stroke();ctx.setLineDash([]);}}}
+    if(!conf){ctx.strokeStyle="rgba("+TINTE.attesa+",.9)";ctx.lineWidth=2;ctx.setLineDash([5,5]);anello(px,py,pr,0,6.2832);ctx.setLineDash([]);ctx.fillStyle="rgba("+TINTE.attesa+",.95)";ctx.fillText(T.m_attesa,px,Math.max(14,py-pr-6));continue;}
+    const t=cic>=1?TINTE.ciclo:(fraz>=1?TINTE.pronta:TINTE.figlia);
+    ctx.fillStyle="rgba("+t+",.13)";ctx.beginPath();ctx.arc(px,py,pr,0,6.2832);ctx.fill();
+    ctx.strokeStyle="rgba("+t+",.4)";ctx.lineWidth=2;anello(px,py,pr,0,6.2832);
+    ctx.strokeStyle="rgba("+t+",1)";ctx.lineWidth=5;anello(px,py,pr,-1.5708,-1.5708+6.2832*Math.max(0.02,fraz));
+    if(dubbia){ctx.strokeStyle="rgba("+TINTE.dubbia+",.95)";ctx.lineWidth=2;ctx.setLineDash([4,4]);anello(px,py,pr+7,0,6.2832);ctx.setLineDash([]);}
+    ctx.fillStyle="rgba("+t+",1)";ctx.fillText(metti(T.m_gen,{g:b.gen[g.id]||0})+(cic?" · "+(cic===1?T.m_ciclo1:metti(T.m_cicli,{n:cic})):""),px,Math.max(14,py-pr-(dubbia?14:8)));}
+  const ora=performance.now();impulsi=impulsi.filter(p=>ora-p.t<1600);
+  for(const p of impulsi){const q=(ora-p.t)/1600;ctx.strokeStyle="rgba(241,231,220,"+(1-q)+")";ctx.lineWidth=3;anello(p.x*s,p.y*s,(0.6+3.4*q)*s,0,6.2832);}
+  if(scelto>=0&&centri.has(scelto)){const c=centri.get(scelto);ctx.strokeStyle="#ffffff";ctx.lineWidth=2;anello(c.x*s,c.y*s,(c.r+1.1)*s,0,6.2832);}}
+
+// ---- pannelli ----
+function origine(r){return r.kind===1?T.or_divisione:(r.kind===2?T.or_fusione:(r.kind===3?T.or_frammento:T.or_nulla));}
+function gettone(testo,classe){const s=document.createElement("span");s.className="gettone"+(classe?" "+classe:"");s.textContent=testo;return s;}
+function migliore(){const R=mondo.R,b=ultimoB;if(!b)return -1;let best=-1,bk=null;
+  for(const g of mondo.gruppi){const r=R[g.id];if(!r||r.kind!==1)continue;const k=[b.cic[g.id]||0,b.gen[g.id]||0,r.szLast/r.szBirth];
+    if(!bk||k[0]>bk[0]||(k[0]===bk[0]&&(k[1]>bk[1]||(k[1]===bk[1]&&k[2]>bk[2])))){bk=k;best=g.id;}}return best;}
+function aggiornaGenealogia(){const box=$("genealogia"),R=mondo.R,b=ultimoB;box.textContent="";const k=migliore();
+  if(k<0||!b){const li=document.createElement("li");li.textContent=T.al_nessuna;box.append(li);return;}
+  const catena=[];for(let q=k;q>=0&&catena.length<7;q=R[q].parent)catena.unshift(q);
+  for(const q of catena){const r=R[q],li=document.createElement("li");
+    if(r.kind!==1){li.textContent=metti(T.al_capo,{n:r.szLast,o:origine(r)});box.append(li);continue;}
+    const viva=(q===k),cresc=r.szLast/r.szBirth-1,sim=cosim(r.comp,R[r.parent].comp),conf=b.valida[r.parent];
+    li.className=(viva?"viva":"")+((b.cic[q]||0)>=1?" conciclo":"");
+    li.append(document.createTextNode(metti(viva?T.al_viva:T.al_passata,{g:conf?(b.gen[q]||0):"?",a:r.szBirth,e:r.eredi,c:r.szLast,x:(cresc>=0?"+":"")+Math.round(cresc*100)})));
+    const gt=document.createElement("div");gt.className="gettoni";
+    gt.append(gettone(conf?T.gt_conf:T.gt_attesa,conf?"si":""));
+    gt.append(gettone(metti(T.gt_crescita,{x:Math.round(cresc*100),s:Math.round(P.crescita*100)}),cresc>=P.crescita?"si":"no"));
+    gt.append(gettone(metti(T.gt_simil,{v:sim.toFixed(2)}),sim>=P.simil?"si":"no"));
+    gt.append(gettone(metti(T.gt_eredi,{e:r.eredi,n:r.szBirth}),r.eredi>=0.5*r.szBirth?"si":"no"));
+    if(!viva)gt.append(gettone(T.gt_divisa,"si"));else if((b.cic[q]||0)>=1)gt.append(gettone(metti(T.gt_cicli,{n:b.cic[q]}),"si"));
+    li.append(gt);box.append(li);}}
+function aggiornaIspettore(){const box=$("ispettore"),R=mondo.R,b=ultimoB;box.textContent="";
+  if(scelto<0||!R[scelto]||!b){const p=document.createElement("p");p.className="nota";p.style.margin="0";p.textContent=T.isp_vuoto;box.append(p);return;}
+  const r=R[scelto],viva=mondo.gruppi.some(g=>g.id===scelto),dl=document.createElement("dl");dl.className="dati";
+  const riga=(a,v)=>{const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=a;dd.textContent=v;dl.append(dt,dd);};
+  riga(T.isp_gruppo,metti(T.isp_num,{k:scelto,e:epoca}));riga(T.isp_origine,origine(r));
+  riga(T.isp_sassi,metti(T.isp_sassi_v,{a:r.szBirth,c:r.szLast,x:(r.szLast>=r.szBirth?"+":"")+Math.round((r.szLast/r.szBirth-1)*100)}));
+  if(r.kind===1){riga(T.isp_eredi,r.eredi+" / "+r.szBirth);riga(T.isp_simil,cosim(r.comp,R[r.parent].comp).toFixed(2));
+    riga(T.isp_gen,b.valida[r.parent]?(b.gen[scelto]||0):T.gt_attesa);riga(T.isp_cicli,b.cic[scelto]||0);}
+  riga(T.isp_stato,viva?T.st_viva:(r.endKind===1?metti(T.st_divisa,{n:r.figli.length}):(r.endKind===2?T.st_fusa:T.st_sciolta)));
+  box.append(dl);const st=document.createElement("div");st.className="striscia";st.title=T.isp_colori;
+  for(let k=0;k<mondo.K;k++){const d=document.createElement("span");d.style.width=(r.comp[k]*100)+"%";d.style.background=COLORI[k];st.append(d);}box.append(st);}
+function frase(){const b=ultimoB;if(!b)return T.fr_avvio;
+  if(trovato&&ferme)return inPausa?T.fr_trovato:T.fr_ferme;
+  return metti(T.fr_base,{e:epoca,che:T["fr_"+prova],g:mondo.gruppi.length,d:b.div,grad:T["grad_breve"+gradino],manca:gradino>=5?"":T["manca"+gradino]})+(inPausa?" "+T.fr_pausa:"");}
+function aggiornaPannelli(){const b=ultimoB||bilancio(mondo);
+  $("epoca").textContent=epoca;$("passo").textContent=num(passoEpoca);$("durata").textContent=ferme?T.n_ferme:num(P.epoca);$("totale").textContent=num(totale);
+  $("frase").textContent=frase();$("adesso").classList.toggle("ferme",ferme);$("adesso").classList.toggle("pausa",inPausa&&!ferme);
+  for(let i=1;i<=5;i++)$("grad"+i).classList.toggle("fatto",gradino>=i);
+  $("q1").textContent=mondo.gruppi.length;$("q2").textContent=b.div;$("q4").textContent=b.cicMax;$("q5").textContent=b.cicMax+" / "+P.cicli;
+  $("record").textContent=primato.g>0?metti(T.s_scala_record,{g:primato.g,n:T["grad_breve"+primato.g],e:primato.ep}):T.s_scala_nota;
+  aggiornaGenealogia();aggiornaIspettore();}
+
+// ---- ciclo principale ----
+let contaPassi=0,contaDa=performance.now(),ultimoPannello=0;
+function avanza(){const letto=(mondo.passo%P.ogni===0);unPasso(mondo);passoEpoca++;totale++;contaPassi++;
+  if(letto)controlla();
+  if(!ferme&&!inPausa&&passoEpoca>=P.epoca)nuovaEpoca(false);}
 function giro(){
   if(!inPausa){
     if($("massima").checked){const t0=performance.now();while(performance.now()-t0<14&&!inPausa)avanza();}
     else{const v=+$("velocita").value;for(let q=0;q<v&&!inPausa;q++)avanza();}
-    const b=ultimoB||bilancio(mondo);
-    $("cGruppi").textContent=mondo.gruppi.length;$("cNati").textContent=b.nati;$("cDiv").textContent=b.div;$("cFus").textContent=b.fus;$("cGen").textContent=b.genMax;$("cCicli").textContent=b.cicMax;
-    aggiornaStato();if($("disegna").checked||inPausa)disegna(b);}
-  const ora=performance.now();if(ora-contaDa>=1000){$("pps").textContent=Math.round(contaPassi*1000/(ora-contaDa)).toLocaleString("it-IT");contaPassi=0;contaDa=ora;}
-  requestAnimationFrame(giro);
-}
+    if($("disegna").checked||inPausa)disegna();}
+  else if(impulsi.length)disegna();
+  const ora=performance.now();
+  if(ora-ultimoPannello>450){ultimoPannello=ora;aggiornaPannelli();}
+  if(ora-contaDa>=1000){$("pps").textContent=num(Math.round(contaPassi*1000/(ora-contaDa)));contaPassi=0;contaDa=ora;}
+  requestAnimationFrame(giro);}
+
+// ---- parametri e comandi ----
 function costruisci(){const box=$("parametri"),gruppi={};
   for(const c of CAMPI){
-    if(!gruppi[c.g]){const f=document.createElement("fieldset"),l=document.createElement("legend");l.textContent=c.g;f.append(l);box.append(f);gruppi[c.g]=f;}
+    if(!gruppi[c.g]){const f=document.createElement("fieldset"),l=document.createElement("legend");l.textContent=T["g_"+c.g];f.append(l);box.append(f);gruppi[c.g]=f;}
     const lab=document.createElement("label");lab.className="campo"+(c.spunta?" spunta":"");lab.htmlFor="p_"+c.k;const i=document.createElement("input");i.id="p_"+c.k;
-    const nome=document.createElement("span");nome.className="nome";nome.textContent=c.t;
-    if(c.spunta){i.type="checkbox";i.checked=P[c.k];lab.append(i,nome);
-      i.addEventListener("change",()=>{P[c.k]=i.checked;salva();ferme=false;trovato=false;$("trovato").hidden=true;scrivi(c.k==="simm"?(i.checked?"tabella simmetrica":"tabella libera"):(i.checked?"selezione accesa: forza imposta da fuori":"selezione spenta: le regole cambiano solo a caso"));nuovaEpoca(true);aggiornaPunti();});}
-    else{i.type="range";i.min=c.min;i.max=c.max;i.step=c.step;i.value=P[c.k];const v=document.createElement("output");v.id="v_"+c.k;v.textContent=fmt(c,P[c.k]);lab.append(nome,v,i);
+    const nome=document.createElement("span");nome.className="nome";nome.textContent=T["c_"+c.k];const sp=document.createElement("span");sp.className="spiega";sp.textContent=T["d_"+c.k];
+    if(c.spunta){i.type="checkbox";i.checked=P[c.k];lab.append(i,nome,sp);
+      i.addEventListener("change",()=>{P[c.k]=i.checked;salva();ferme=false;trovato=false;$("trovato").hidden=true;evento("nota",T["ev_"+c.k+(i.checked?"_si":"_no")]);nuovaEpoca(true);aggiornaPunti();});}
+    else{i.type="range";i.min=c.min;i.max=c.max;i.step=c.step;i.value=P[c.k];const v=document.createElement("output");v.id="v_"+c.k;v.textContent=fmt(c,P[c.k]);lab.append(nome,v,i,sp);
       i.addEventListener("input",()=>{P[c.k]=+i.value;v.textContent=fmt(c,P[c.k]);});
-      i.addEventListener("change",()=>{salva();if(c.riavvia)creaTutto("mondo nuovo: "+c.t.toLowerCase()+" "+fmt(c,P[c.k]));else if(c.oss){azzeraOsservatore(mondo);azzeraConti();scrivi("osservatore cambiato: "+c.t.toLowerCase()+" "+fmt(c,P[c.k]));}});}
+      i.addEventListener("change",()=>{salva();const che=T["c_"+c.k]+" = "+fmt(c,P[c.k]);if(c.riavvia)creaTutto(T.ev_mondo_nuovo+" "+che);else if(c.oss){azzeraOsservatore(mondo);azzeraEpoca();evento("nota",T.ev_oss_cambiato+" "+che);}else evento("nota",T.ev_par_cambiato+" "+che);});}
     gruppi[c.g].append(lab);}}
 function allineaCampi(){for(const c of CAMPI){const i=$("p_"+c.k);if(c.spunta)i.checked=P[c.k];else{i.value=P[c.k];$("v_"+c.k).textContent=fmt(c,P[c.k]);}}}
-$("bPausa").addEventListener("click",()=>{inPausa=!inPausa;$("bPausa").textContent=inPausa?"Riprendi":"Pausa";});
-$("bNuove").addEventListener("click",()=>{ferme=false;trovato=false;$("trovato").hidden=true;scrivi("regole tirate di nuovo a mano");nuovaEpoca(true);aggiornaStato();aggiornaPunti();});
-$("bMondo").addEventListener("click",()=>{mescola();azzeraOsservatore(mondo);azzeraConti();scrivi("sassi rimescolati, stesse regole");});
-$("bGuarda").addEventListener("click",()=>{inPausa=false;$("bPausa").textContent="Pausa";});
-$("bCerca").addEventListener("click",()=>{ferme=false;trovato=false;$("trovato").hidden=true;scrivi("si cerca ancora con regole nuove");nuovaEpoca(true);inPausa=false;$("bPausa").textContent="Pausa";});
-$("bCopia").addEventListener("click",()=>{const t=$("trovatoDati");t.focus();t.select();const fatto=()=>{$("bCopia").textContent="Copiato";setTimeout(()=>{$("bCopia").textContent="Copia regole e parametri";},1500);};
+function pausa(v){inPausa=v;$("bPausa").textContent=inPausa?T.b_riprendi:T.b_pausa;aggiornaPannelli();}
+$("bPausa").addEventListener("click",()=>pausa(!inPausa));
+$("bNuove").addEventListener("click",()=>{ferme=false;trovato=false;$("trovato").hidden=true;evento("nota",T.ev_nuove_mano);nuovaEpoca(true);});
+$("bMondo").addEventListener("click",()=>{mescola();azzeraOsservatore(mondo);azzeraEpoca();evento("nota",T.ev_mescola);});
+$("bSegui").addEventListener("click",()=>{scelto=migliore();aggiornaIspettore();if(inPausa)disegna();});
+$("bGuarda").addEventListener("click",()=>pausa(false));
+$("bCerca").addEventListener("click",()=>{ferme=false;trovato=false;$("trovato").hidden=true;evento("nota",T.ev_cerca_ancora);nuovaEpoca(true);pausa(false);});
+$("bCopia").addEventListener("click",()=>{const t=$("trovatoDati");t.focus();t.select();const fatto=()=>{$("bCopia").textContent=T.b_copiato;setTimeout(()=>{$("bCopia").textContent=T.b_copia;},1500);};
   try{navigator.clipboard.writeText(t.value).then(fatto,()=>{try{document.execCommand("copy");fatto();}catch(e){}});}catch(e){try{document.execCommand("copy");fatto();}catch(e2){}}});
-$("bPredef").addEventListener("click",()=>{Object.assign(P,PREDEF);salva();allineaCampi();creaTutto("valori iniziali rimessi");});
+for(const id of ["bLogTxt","bLogTr"])$(id).addEventListener("click",()=>scarica("mimimmi-diario-"+timbro()+".txt",logTxt(),"text/plain;charset=utf-8"));
+$("bLogJson").addEventListener("click",()=>scarica("mimimmi-diario-"+timbro()+".json",logJson(),"application/json"));
+$("bPredef").addEventListener("click",()=>{Object.assign(P,PREDEF);salva();allineaCampi();creaTutto(T.ev_predef);});
 $("velocita").addEventListener("input",()=>{$("velocitaV").textContent=$("velocita").value;});
-costruisci();creaTutto("regole tirate a caso");aggiornaStato();requestAnimationFrame(giro);
+$("evidenzia").addEventListener("change",()=>{if(inPausa)disegna();});
+tela.addEventListener("click",e=>{const q=tela.getBoundingClientRect(),L=mondo.L,wx=(e.clientX-q.left)/q.width*L,wy=(e.clientY-q.top)/q.height*L;let best=-1,bd=1e9;
+  for(const g of mondo.gruppi){const c=centro(g.membri);let dx=Math.abs(c.x-wx),dy=Math.abs(c.y-wy);dx=Math.min(dx,L-dx);dy=Math.min(dy,L-dy);const d=Math.hypot(dx,dy)-c.r;if(d<bd){bd=d;best=g.id;}}
+  scelto=bd<1.2?best:-1;aggiornaIspettore();if(inPausa)disegna();});
+costruisci();creaTutto(T.ev_avvio);aggiornaPannelli();requestAnimationFrame(giro);
 </script>
 </body>
 </html>
