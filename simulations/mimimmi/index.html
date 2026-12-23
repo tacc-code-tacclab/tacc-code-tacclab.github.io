@@ -189,6 +189,7 @@ button,input,textarea{font:inherit;color:inherit}
     <p>Stones are neither born nor destroyed: a group can grow only by picking up free stones. The observer watches and counts but never touches the motion. A circle around a group means that it was born from a division, with the number of its generation. At every epoch the stones start again shuffled, so each table is tried in the same conditions.</p>
     <p>With selection on, the program changes a few entries of the table, tries it for one epoch and keeps it only if its score is not worse than that of the table kept so far. After five discards in a row it measures the kept table again, so as not to stay stuck on a stroke of luck. This choice is made by the program and not by the world of the stones.</p>
     <p>What you see here is a hint and not a proof. A table that stops the game has to be tried again in many fresh worlds with the rules frozen from the start: the server experiment does that with the same model and the same observer. This is why the box that appears at the end lets you copy rules and parameters. Attractions that are not symmetric put energy into the system, so this is not an ordinary force, and the thresholds of the observer are choices. No measured data are used: this is a toy model.</p>
+    <p><strong>Known limits of the observer (23 December 2026).</strong> An independent review found an error in the count of cycles, now corrected: before, a successful cycle, a failed one and another successful one counted as two cycles in a row. Three declared weaknesses remain. A daughter is accepted even if it is made almost entirely of new stones. A daughter seen for a single reading counts as lasting if it divides at once. The similarity between mother and daughter is often passed by pure chance. For this reason a stop of the game can be a false alarm.</p>
     <p>Mimimmi is an idea of Cristian Taccioli. The name comes from the stones of Mars in the Italian film &ldquo;Fascisti su Marte&rdquo;.</p>
   </div>
 </section>
@@ -262,7 +263,7 @@ function bilancio(m){
   for(let k=0;k<nR;k++){const r=R[k];if(r.kind===0)nati++;else if(r.kind===2)fus++;
     if(r.kind===1&&valida[r.parent]){const q=r.parent,z=R[q];gen[k]=gen[q]+1;
       const ciclo=(z.kind===1&&valida[z.parent]&&z.szLast>=(1+p.crescita)*z.szBirth&&cosim(z.comp,R[z.parent].comp)>=p.simil);
-      cic[k]=cic[q]+(ciclo?1:0);if(gen[k]>genMax)genMax=gen[k];if(cic[k]>cicMax)cicMax=cic[k];}}
+      cic[k]=ciclo?cic[q]+1:0;if(gen[k]>genMax)genMax=gen[k];if(cic[k]>cicMax)cicMax=cic[k];}}
   return {div,genMax,cicMax,nati,fus,gen};
 }
 if(typeof module!=="undefined")module.exports={PREDEF,creaMondo,nuovaTabella,mutaTabella,azzeraOsservatore,unPasso,bilancio};

@@ -189,6 +189,7 @@ button,input,textarea{font:inherit;color:inherit}
     <p>I sassi non nascono e non muoiono: un gruppo può crescere solo raccogliendo sassi liberi. L'osservatore guarda e conta ma non tocca mai il moto. Un cerchio attorno a un gruppo indica che è nato da una divisione, con il numero della sua generazione. A ogni epoca i sassi ripartono mescolati, così ogni tabella è provata nelle stesse condizioni.</p>
     <p>Con la selezione accesa il programma cambia qualche casella della tabella, la prova per un'epoca e la tiene solo se il punteggio non è peggiore di quello della tabella tenuta. Dopo cinque scarti di fila rimisura la tabella tenuta, per non restare fermo su un colpo di fortuna. Questa scelta la fa il programma e non il mondo dei sassi.</p>
     <p>Quello che si vede qui è un indizio e non una prova. Una tabella che ferma il gioco va riprovata in molti mondi nuovi con le regole ferme dall'inizio: lo fa l'esperimento sul server con lo stesso modello e lo stesso osservatore. Per questo il riquadro che compare alla fine permette di copiare regole e parametri.</p>
+    <p><strong>Limiti noti dell'osservatore (23 dicembre 2026).</strong> Una revisione indipendente ha trovato un errore nel conteggio dei cicli, ora corretto: prima un ciclo riuscito, uno fallito e un altro riuscito contavano come due cicli in fila. Restano tre debolezze dichiarate. Una figlia è accettata anche se è fatta quasi tutta di sassi nuovi. Una figlia vista per una sola lettura vale come duratura se si divide subito. La somiglianza fra madre e figlia è superata spesso per puro caso. Per questo un arresto del gioco può essere un falso allarme.</p>
     <p>Mimimmi è un'idea di Cristian Taccioli. Il nome viene dai sassi di Marte di «Fascisti su Marte».</p>
   </div>
 </section>
@@ -262,7 +263,7 @@ function bilancio(m){
   for(let k=0;k<nR;k++){const r=R[k];if(r.kind===0)nati++;else if(r.kind===2)fus++;
     if(r.kind===1&&valida[r.parent]){const q=r.parent,z=R[q];gen[k]=gen[q]+1;
       const ciclo=(z.kind===1&&valida[z.parent]&&z.szLast>=(1+p.crescita)*z.szBirth&&cosim(z.comp,R[z.parent].comp)>=p.simil);
-      cic[k]=cic[q]+(ciclo?1:0);if(gen[k]>genMax)genMax=gen[k];if(cic[k]>cicMax)cicMax=cic[k];}}
+      cic[k]=ciclo?cic[q]+1:0;if(gen[k]>genMax)genMax=gen[k];if(cic[k]>cicMax)cicMax=cic[k];}}
   return {div,genMax,cicMax,nati,fus,gen};
 }
 if(typeof module!=="undefined")module.exports={PREDEF,creaMondo,nuovaTabella,mutaTabella,azzeraOsservatore,unPasso,bilancio};
