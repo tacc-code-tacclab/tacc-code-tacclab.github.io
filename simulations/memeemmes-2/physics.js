@@ -1,4 +1,4 @@
-/* Memeemes 2. Reduced units, mass and k_B = 1. No observer state enters this module.
+/* Memeemmes 2. Reduced units, mass and k_B = 1. No observer state enters this module.
    Pair forces are split into reciprocal and non-reciprocal kicks. */
 (function(root){
 'use strict';
