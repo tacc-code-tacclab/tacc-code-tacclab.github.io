@@ -64,7 +64,17 @@ ${sizes.map(([id,n])=>kv(id,n)).join('')}
 let p={...defaults},base=862000,mode=2,phase,index,kept,best,A,m,obs,warming,entries=[],speed=1,selected=-1,cell=1,finished=false;
 let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const c=$('sky'),ctx=c.getContext('2d',{alpha:false});
-let size=0,sprites=[],grid;
+let size=0,sprites=[],grid,frames=0;
+// The browser can drop the pictures kept off screen (after sleep, a long stay in the background or a graphics reset).
+// The world is then wiped at every frame, and the background and stone pictures are rebuilt when they are found empty.
+const probe=document.createElement('canvas');probe.width=probe.height=1;
+const probeCtx=probe.getContext('2d',{willReadFrequently:true});
+function blank(img,x,y){
+ try{probeCtx.clearRect(0,0,1,1);probeCtx.drawImage(img,x,y,1,1,0,0,1,1);return probeCtx.getImageData(0,0,1,1).data[3]===0}
+ catch(e){return true}
+}
+c.addEventListener('contextrestored',()=>{size=0;paint()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){size=0;paint()}});
 const mod=(a,L)=>a-L*Math.floor(a/L),diff=(x,L)=>x-L*Math.round(x/L);
 function prep(){
  size=c.clientWidth;
@@ -89,7 +99,8 @@ function paint(){
  if(!m||!c.clientWidth)return;
  if(size!==c.clientWidth)prep();
  const unit=size/p.L,label=$('letters').checked,r=Math.max(label?4.7:1.75,unit*.141);
- ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(grid,0,0);ctx.scale(c.width/size,c.width/size);
+ if(++frames%90===0&&(blank(grid,grid.width>>1,grid.height>>1)||blank(sprites[0],32,32)))prep();
+ ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#0a1926';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(grid,0,0);ctx.scale(c.width/size,c.width/size);
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#061621';ctx.font=`bold ${r*1.52}px Arial`;
  for(let i=0;i<p.N;i++){
   const t=m.tp[i],xx=m.x[i]*unit,yy=m.y[i]*unit;
