@@ -1,4 +1,4 @@
-/* Sassolini 2. Read-only observer. No random draws and no calls into the dynamics.
+/* Memeemes 2. Read-only observer. No random draws and no calls into the dynamics.
    A track that ends before its confirmation deadline never counts as persistent. */
 (() => {
   'use strict';

@@ -26,7 +26,7 @@ const sizes=[['W',L('Lavoro immesso W','Driving work W')],['Q',L('Calore ceduto 
 const kv=(id,n)=>`<div class="kv"><span>${n}</span><b id="${id}">—</b></div>`;
 $('lab').innerHTML=`<nav><a class="brand" href="../"><svg aria-hidden="true" viewBox="0 0 28 28"><path d="M5 19L13 5l10 15Z" fill="none" stroke="#114044" stroke-width="2"/><circle cx="13" cy="6" r="5" fill="#00695a"/><circle cx="6" cy="20" r="5" fill="#e98650"/><circle cx="22" cy="20" r="5" fill="#4284bc"/></svg><span class="name">Cristian Taccioli</span><span class="crumb">/</span>${L('← Simulazioni','← Simulations')}</a>
 <div class="links"><a class="mini" id="goGuide" href="#guide">${icon('guide')}${L('Guida','Guide')}</a><span class="lang">${it?'<b>IT</b><a href="./" lang="en">EN</a>':'<a href="it.html" lang="it">IT</a><b>EN</b>'}</span></div></nav>
-<header class="title"><div><h1>Sassolini<sup>2</sup></h1><p>${L('Un gruppo di sassi può crescere e dividersi per generazioni? Qui ogni sasso sente solo le forze dei vicini, l’attrito e il rumore. Nessuno riceve istruzioni per fare copie.','Can a cluster of stones grow and split for generations? Each stone feels only local forces, drag and noise. No stone gets instructions to make copies.')}</p></div>
+<header class="title"><div><h1>Memeemes<sup>2</sup></h1><p>${L('Un gruppo di sassi può crescere e dividersi per generazioni? Qui ogni sasso sente solo le forze dei vicini, l’attrito e il rumore. Nessuno riceve istruzioni per fare copie.','Can a cluster of stones grow and split for generations? Each stone feels only local forces, drag and noise. No stone gets instructions to make copies.')}</p></div>
 <div class="buttons"><button class="action outline" id="settings">${icon('settings')}${L('Parametri','Settings')}</button><a class="action primary" href="#compare">${L('Risultati','Results')}${icon('arrow')}</a></div></header>
 <div class="layout"><section class="world" id="world" aria-label="${L('Simulazione','Simulation')}">
 <div class="topline"><span class="run" id="run"></span><div class="readout"><span id="epoch"></span><span id="clock"></span></div>${ib('full','expand',L('Ingrandisci','Expand'))}</div>
@@ -58,7 +58,7 @@ ${sizes.map(([id,n])=>kv(id,n)).join('')}
 <p class="small" id="seriesNote"></p></section>
 <section class="panel" id="example"></section><section class="panel" id="compare">${buildResults(L)}</section>
 <section class="panel guide" id="guide"><div class="sidehead"><h2>${L('Guida alla simulazione','Simulation guide')}</h2><button class="link" id="settings2">${L('Tutti i parametri','All parameters')} ${icon('settings')}</button></div>${buildGuide(L)}</section>
-<footer><span>${L('Un’idea di','An idea by')} Cristian Taccioli · Sassolini 2</span><div><a href="../sassolini/${it?'it.html':''}">Sassolini 1</a><a href="https://github.com/tacc-code-tacclab/tacc-code-tacclab.github.io/tree/main/simulations/sassolini-2">${L('Codice','Source')}</a><a href="../">${L('Simulazioni','Simulations')}</a></div></footer>
+<footer><span>${L('Un’idea di','An idea by')} Cristian Taccioli · Memeemes 2</span><div><a href="../memeemes/${it?'it.html':''}">Memeemes 1</a><a href="https://github.com/tacc-code-tacclab/tacc-code-tacclab.github.io/tree/main/simulations/memeemes-2">${L('Codice','Source')}</a><a href="../">${L('Simulazioni','Simulations')}</a></div></footer>
 <dialog id="modal" aria-labelledby="modalName"><form id="form"><div class="headDialog"><h2 id="modalName"></h2>${ib('dismiss','close',L('Chiudi','Close'))}</div><div class="contentDialog" id="content"></div><div class="bottomDialog" id="bottom"></div></form></dialog>`;
 
 let p={...defaults},base=862000,mode=2,phase,index,kept,best,A,m,obs,warming,entries=[],speed=1,selected=-1,cell=1,finished=false;
@@ -257,9 +257,9 @@ $('replay').onclick=replay;$('restart').onclick=reset;
 $('freeze').onclick=()=>freeze(true);
 $('reshuffle').onclick=()=>{base=1+(crypto.getRandomValues(new Uint32Array(1))[0]%2000000000);reset()};
 $('save').onclick=()=>{
- const obj={version:'Sassolini 2',condition:keys[mode],symmetric:mode<2,selection:!!(mode%2),p,base,freezeAt,completed:entries,current:finished?null:collect(),finished};
+ const obj={version:'Memeemes 2',condition:keys[mode],symmetric:mode<2,selection:!!(mode%2),p,base,freezeAt,completed:entries,current:finished?null:collect(),finished};
  const u=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'})),a=document.createElement('a');
- a.href=u;a.download=`sassolini2-${keys[mode]}-${base}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),10000)
+ a.href=u;a.download=`memeemes2-${keys[mode]}-${base}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),10000)
 };
 
 const fields=[
