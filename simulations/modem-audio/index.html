@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modem acustico · Cristian Taccioli</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f1;color:#102730;font:16px/1.5 system-ui,sans-serif}
+main{width:min(980px,92%);margin:auto;padding:22px 0}nav,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+a{color:#006958}nav,small,footer{font-size:14px;color:#496168}h1{font-size:clamp(34px,5vw,52px);letter-spacing:-.05em;line-height:1.1;margin:30px 0 8px}p{margin:6px 0 15px}
+section,details{border:1px solid #d5dfda;border-radius:18px;background:white;padding:22px}
+.scope{background:#102730;color:#ccff82;border:none;margin:20px 0 14px;padding:14px 20px;font:14px monospace}
+canvas{display:block;width:100%;height:80px;margin:6px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}
+h2{font-size:23px;margin:0 0 6px;letter-spacing:-.03em}b{color:#007361;font: bold 13px monospace;letter-spacing:.08em}
+button,input,textarea,output{font:inherit;border:1px solid #b8cac5;border-radius:10px;padding:12px}
+button{cursor:pointer;background:#006857;color:white;font-weight:650;border:none;width:100%}button:hover{background:#005146}button:disabled{opacity:.55;cursor:default}
+#stop,#clear{color:inherit;background:none;padding:3px;width:auto;text-decoration:underline;font-size:14px}
+textarea,output{display:block;width:100%;height:112px;resize:none;margin:10px 0 6px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}output{background:#ecf8f2}output:empty:before{content:'In attesa di un messaggio…';color:#53716c}
+.grid .row{margin-bottom:14px;min-height:28px}.grid p{font-size:15px;min-height:46px}
+.key{padding:14px 20px}input{width:min(100%,320px);padding:9px}details{font-size:15px;padding:14px 20px}summary{cursor:pointer;font-weight:600}footer{margin:15px 0}
+@media(max-width:710px){.grid{grid-template-columns:1fr}.grid p{min-height:0}section{padding:16px}input{width:100%}}
+</style>
+<main>
+<nav><a href="../">← Simulazioni</a><span>Cristian Taccioli</span></nav>
+<h1>Modem acustico</h1>
+<p>Apri questa pagina su entrambi i PC. Mettili a circa mezzo metro, con le cuffie scollegate e il volume al 30%.</p>
+<section class="scope">
+<div class="row"><span id="status" role="status">Pronto · Microfono spento</span><button hidden id="stop">Interrompi</button></div>
+<canvas id="graph" width="1200" height="100" aria-label="Intensità dei 16 toni"></canvas>
+<div class="row"><span>800 Hz</span><span id="meter">16 toni · 100 bit/s</span><span>3050 Hz</span></div>
+</section>
+<section class="key">
+<div class="row"><label for="key"><strong>Password facoltativa</strong><br><small>Per cifrare, scrivi la stessa frase segreta su entrambi i PC.</small></label>
+<input id="key" type="password" autocomplete="off" placeholder="Vuota per la prova in chiaro"></div></section>
+<div class="grid">
+<section><b>01 / PC CHE RICEVE</b><h2>Ascolta</h2>
+<p>Premi il pulsante e consenti il microfono. Aspetta che compaia “In ascolto”.</p>
+<button id="rx">Avvia ascolto</button>
+<output id="result" aria-label="Ultimo messaggio ricevuto"></output>
+<div class="row"><small id="info">Microfono spento</small><button id="clear">Cancella</button></div>
+</section>
+<section><b>02 / PC CHE INVIA</b><h2>Scrivi e invia</h2>
+<p>Quando l’altro PC è in ascolto, invia il testo e lascia finire tutti i toni.</p>
+<button id="tx">Invia suono</button>
+<textarea id="msg" aria-label="Messaggio da inviare" maxlength="96">Ciao da Cesena!</textarea>
+<div class="row"><small id="count"></small><small id="duration"></small></div>
+</section></div>
+<details><summary>Come funziona e cosa fare se non arriva il testo</summary>
+<p>Il browser associa ogni gruppo di 4 bit a uno di 16 toni. Il ricevitore cerca una sequenza iniziale, misura i toni e controlla i dati con un CRC. Se il controllo fallisce, riprova più vicino, evita rumori e disattiva la soppressione del rumore del microfono. Tieni la pagina in primo piano e controlla l’ingresso audio del browser.</p>
+<p>Senza password chiunque senta i toni può recuperare il testo. Con una frase lunga e unica il browser usa PBKDF2-SHA256 (600.000 iterazioni) e AES-GCM a 256 bit. La lunghezza resta osservabile. Con password impostata vengono accettati solo messaggi cifrati. Prototipo didattico, senza verifica dell’identità o protezione dalle ritrasmissioni.</p>
+<p>Formato sperimentale v1 per due copie di questa pagina, incompatibile con i WAV di ModemAudio.py. La prova avviene nella stanza. La pagina non comanda radio e non invia audio, testo o password al server. Il microfono si spegne dopo due minuti o quando interrompi l’ascolto.</p></details>
+<footer>Elaborazione locale · Nessuna registrazione audio · L’invio termina senza conferma dal secondo PC.</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), enc=new TextEncoder(), msg=$('msg'), key=$('key');
+const sync=[0,15,0,15,0,15,3,11,6,9,1,13,4,10,7,2], hz=i=>800+150*i;
+let ctx, stream, source, node, timer, mode='', generation=0, levels=[], last=0;
+function status(s){$('status').textContent=s}
+function count(){
+ const n=enc.encode(msg.value).length;
+ $('count').textContent=n+' / 96 byte';
+ $('duration').textContent=(.8+.08*(4+n+(key.value?44:0))).toFixed(1)+' s · '+(key.value?'Cifrato':'In chiaro');
+ $('tx').disabled=!!mode||!n||n>96;
+}
+msg.oninput=key.oninput=count; count();
+$('clear').onclick=()=>{$('result').textContent='';$('info').textContent=mode==='rx'?'In ascolto':'Microfono spento'};
+function crc(bytes){
+ let c=65535;
+ for(const v of bytes){c^=v<<8;for(let i=0;i<8;i++)c=((c<<1)^((c&32768)?0x1021:0))&65535}
+ return c;
+}
+async function crypt(bytes,password,send){
+ const rand=n=>crypto.getRandomValues(new Uint8Array(n));
+ const salt=send?rand(16):bytes.slice(0,16),iv=send?rand(12):bytes.slice(16,28);
+ const base=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey']);
+ const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ const opts={name:'AES-GCM',iv};
+ if(send)return new Uint8Array([...salt,...iv,...new Uint8Array(await crypto.subtle.encrypt(opts,k,bytes))]);
+ return new Uint8Array(await crypto.subtle.decrypt(opts,k,bytes.slice(28)));
+}
+async function frame(text,pw){
+ let bytes=enc.encode(text);
+ if(pw)bytes=await crypt(bytes,pw,true);
+ const data=[pw?1:0,bytes.length,...bytes], c=crc(data);
+ return sync.concat([...data,c>>8,c&255].flatMap(v=>[v>>4,v&15]));
+}
+function draw(){
+ const g=$('graph').getContext('2d');g.clearRect(0,0,1200,100);
+ for(let i=0;i<16;i++){
+  const h=Math.min(98,4+Math.sqrt(levels[i]||0)*200);
+  g.fillStyle=h>50?'#cbff80':'#52d4bc';
+  g.fillRect(i*75+4,99-h,67,h)
+ }
+}
+draw();
+function stop(s='Pronto · Microfono spento'){
+ generation++;clearTimeout(timer);
+ if(node){node.onaudioprocess=null;node.disconnect()}
+ if(source){source.onended=null;if(source.stop)try{source.stop()}catch{}source.disconnect()}
+ stream?.getTracks().forEach(t=>t.stop());node=source=stream=null;
+ mode='';levels=[];draw();status(s);$('stop').hidden=true;$('rx').disabled=msg.disabled=key.disabled=false;
+ if(!$('result').textContent)$('info').textContent='Microfono spento';
+ count();
+}
+$('stop').onclick=()=>stop(); window.addEventListener('pagehide',()=>stop());
+async function start(kind){
+ const id=++generation;mode=kind;$('stop').hidden=false;$('rx').disabled=key.disabled=msg.disabled=true;count();
+ try{
+ ctx??=new AudioContext();await ctx.resume();if(id!==generation)return;
+ const rate=ctx.sampleRate;
+ if(kind==='tx'){
+  status('Preparazione…');
+  const tones=await frame(msg.value,key.value);if(id!==generation)return;
+  const buf=ctx.createBuffer(1,Math.ceil(rate*(tones.length*.04+.16)),rate), a=buf.getChannelData(0);
+  tones.forEach((v,j)=>{
+   const from=Math.round(rate*(.08+j*.04)),end=Math.round(rate*(.12+j*.04));
+   for(let i=from;i<end;i++)a[i]=.32*Math.sin(2*Math.PI*hz(v)*(i-from)/rate)*Math.min(1,(i-from)/(.003*rate),(end-i)/(.003*rate));
+  });
+  source=ctx.createBufferSource();source.buffer=buf;source.connect(ctx.destination);
+  source.onended=()=>{if(id===generation)stop('Suono terminato · Controlla l’altro PC')};
+  const t=ctx.currentTime;source.start(t);
+  function paint(){
+   if(id!==generation)return;
+   const j=Math.floor((ctx.currentTime-t-.08)/.04);levels=[];levels[tones[j]]=.25;draw();
+   status('Invio · '+Math.max(0,buf.duration-ctx.currentTime+t).toFixed(1)+' s');requestAnimationFrame(paint)
+  }paint();return;
+ }
+ status('Consenti l’accesso al microfono…');
+ const mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
+ if(id!==generation){mic.getTracks().forEach(t=>t.stop());return}
+ stream=mic;source=ctx.createMediaStreamSource(stream);
+ const feed=receiver(rate,id,key.value);
+ node=ctx.createScriptProcessor(2048,1,1);
+ node.onaudioprocess=e=>{if(id===generation)feed(e.inputBuffer.getChannelData(0))};
+ source.connect(node);node.connect(ctx.destination);
+ stream.getAudioTracks()[0].onended=()=>{if(id===generation)stop('Microfono scollegato')};
+ status('In ascolto · Ora invia dall’altro PC');$('info').textContent='Ascolto attivo per 2 minuti';
+ timer=setTimeout(()=>stop('Tempo scaduto · Riavvia l’ascolto'),120000);
+ }catch(e){if(id===generation)stop(kind==='tx'?'Audio non disponibile. Prova con Chrome o Edge.':'Controlla il microfono e il permesso del sito, poi riprova.')}
+}
+$('rx').onclick=()=>start('rx');$('tx').onclick=()=>start('tx');
+// Eight timing phases. Analyse the last 2/3 of each tone to limit echoes.
+function receiver(rate,id,pw){
+ const n=Math.round(rate*2/75), ring=new Float32Array(n);
+ const coeff=Array.from({length:16},(_,i)=>2*Math.cos(2*Math.PI*hz(i)/rate));
+ const phases=Array.from({length:8},()=>({history:[],data:null}));
+ let samples=0,tick=1,hold=0,deadline=0;
+ async function deliver(data){
+  const encrypted=data[0]===1;
+  if(encrypted!==!!pw){status(encrypted?'Messaggio cifrato · Interrompi, inserisci la password e riprova':'Messaggio in chiaro ignorato · Password attiva');return}
+  try{
+   let bytes=Uint8Array.from(data.slice(2,-2));
+   if(encrypted)bytes=await crypt(bytes,pw,false);
+   if(id!==generation)return;
+   $('result').textContent=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+   $('info').textContent=(encrypted?'Decifrato':'In chiaro')+' · '+new Date().toLocaleTimeString('it-IT');
+   status('Messaggio ricevuto · Ancora in ascolto');
+  }catch{if(id===generation)status('Decifratura fallita · Controlla la password e riprova')}
+ }
+ function read(){
+  const p=phases[tick%8], v=coeff.map(c=>{
+   let a=0,b=0,j=samples%n;
+   for(let i=0;i<n;i++){const y=ring[j]+c*a-b;b=a;a=y;if(++j===n)j=0}
+   return Math.sqrt(Math.max(0,a*a+b*b-c*a*b))*2/n;
+  });
+  const peak=Math.max(...v), tone=peak>.00015?v.indexOf(peak):-1;
+  if(performance.now()-last>55){last=performance.now();levels=v.map(x=>x*5);draw()}
+  if(deadline&&tick>deadline){deadline=0;status('Segnale incompleto · Avvicina i PC e invia di nuovo')}
+  if(tick<hold)return;
+  p.history.push(tone);if(p.history.length>sync.length)p.history.shift();
+  if(p.history.length===sync.length&&sync.every((x,i)=>i<4||x===p.history[i])){
+   p.data=[];deadline=tick+8*292;status('Segnale rilevato · Ricezione…');return;
+  }
+  if(!p.data)return;
+  if(tone<0){p.data=null;if(!phases.some(x=>x.data))deadline=tick+8;return}
+  const a=p.data;a.push(tone);
+  if(a.length<4||a.length%2)return;
+  const len=16*a[2]+a[3];
+  if(a[0]||a[1]>1||len<1||len>140){p.data=null;return}
+  if(a.length!==2*(len+4))return;
+  const bytes=[];for(let i=0;i<a.length;i+=2)bytes.push(a[i]*16+a[i+1]);
+  p.data=null;
+  if(crc(bytes)!==0){if(!phases.some(x=>x.data))deadline=tick+8;return}
+  hold=tick+10;deadline=0;phases.forEach(x=>{x.data=null;x.history=[]});deliver(bytes);
+ }
+ return block=>{for(const x of block){ring[samples%n]=x;samples++;if(samples>=Math.round(tick*rate/200)){read();tick++}}}
+}
+</script>
+</html>
