@@ -1,0 +1,10 @@
+Codec locale per la modalità Voce di Radiolina, distribuito con il sito.
+
+@caitun/speex 1.0.0, https://www.npmjs.com/package/@caitun/speex/v/1.0.0
+https://github.com/caitunai/speex/tree/main/packages/browser
+
+index.js, wasm/speex-wasm.js e wasm/speex-wasm.wasm sono copie dei file
+distribuiti in dist/ nel pacchetto npm. Vedere LICENSE-MIT.txt.
+Il binario incorpora Speex. Vedere LICENSE-Speex.txt.
+SHA-256 del binario
+6dd53fd1da48ae28f0d43c941e9d629031b52f4ca0f142df7c259860fb8f471a

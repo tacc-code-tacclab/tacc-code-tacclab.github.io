@@ -42,6 +42,29 @@ svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 button:disabled{opacity:.42;cursor:default}
 :focus-visible{outline:3px solid #4ea6ff;outline-offset:2px}
 footer{text-align:center;margin-top:20px}#count{white-space:nowrap}
+[hidden]{display:none!important}
+#led[data-mode=record]{background:#ff7265;box-shadow:0 0 12px #ff7265}
+#led[data-mode=preview],#led[data-mode=play]{background:#a4d5ff}
+.switch,.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;border-radius:13px;background:#10171b;padding:4px;box-shadow:inset 0 2px 6px #0009,0 1px #fff3}
+.switch{margin:0 0 10px}
+.switch button,.tools button,#listen{display:flex;align-items:center;justify-content:center;gap:7px;min-height:41px;font-size:15px;background:transparent;color:#cbd6da;line-height:1.15}
+.switch button[aria-pressed=true]{background:linear-gradient(#eff6f6,#bdccce);color:#112328;box-shadow:inset 0 1px 2px #fff,0 2px 6px #000a}
+.switch svg,.tools svg,#listen svg{width:19px;height:19px}
+.tools button{min-height:46px;color:#fbfbfa;background:#2e393e;box-shadow:inset 0 1px #ffffff38,0 2px #070d10}
+#record:before{content:'';background:#ff7166;border-radius:50%;width:13px;height:13px;flex-shrink:0}
+#record[aria-pressed=true]:before{border-radius:2px;background:#fff}
+#record[aria-pressed=true]{background:#b33430}
+#listen{color:#152f2b;border:1px solid #264c4066;width:100%;margin:7px 0 5px;background:#e8ffdf55}
+#voiceResult{min-height:49px;display:grid;align-items:center}
+#voiceResult small{color:#405f53;font:15px system-ui}
+#discard{padding:4px;color:#e3e9ee;background:transparent;display:flex;margin:-6px 0}
+#discard svg{width:18px;height:18px}
+#length{color:#e1e9e9;font:600 14px ui-monospace,monospace}
+#info{font-size:12px}
+#duration{text-align:right}
+#hint{display:block}
+@media(max-width:365px){.shell{padding-inline:10px}.screen{padding-inline:8px}.controls,.tools{gap:4px}.tools button,.controls button{font-size:14px;gap:4px}.switch{margin-bottom:5px}}
+@media(max-height:870px){article{margin-top:50px}.antenna{height:46px}header{margin-bottom:8px}.controls{margin-top:12px}.caption{margin-top:8px}}
 @media(max-height:780px){article{margin-top:46px}.antenna{height:43px}.shell{padding-block:12px 16px}header,.caption{margin-block:5px}.controls{margin-top:10px}.controls button{min-height:52px}}
 </style>
 <main>
@@ -50,15 +73,32 @@ footer{text-align:center;margin-top:20px}#count{white-space:nowrap}
 <div class="antenna"></div><div class="dial"></div><div class="ear"></div>
 <div class="shell">
 <header><h1>Radiolina</h1><div class="slots"></div><span id="led"></span></header>
+<div class="switch" role="group" aria-label="Tipo di messaggio">
+<button id="textTab" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 18H3V4h18v14h-9l-6 4v-4zM7 9h10M7 13h6"/></svg>SMS</button>
+<button id="voiceTab" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10v4M6 6v12M10 2v20M14 7v10M18 5v14M22 10v4"/></svg>Voce</button>
+</div>
 <div class="screen">
-<div class="line"><span>V3.2 · <span id="state">PRONTA</span></span><span id="meter">16 toni</span></div>
+<div class="line"><span>V4 · <span id="state">PRONTA</span></span><span id="meter">16 toni</span></div>
 <canvas id="graph" width="1200" height="100" aria-label="Segnale acustico"></canvas>
 <span role="status" id="status">Premi Ricevi sul primo dispositivo.</span>
 <output id="result" aria-label="Ultimo messaggio ricevuto"></output>
+<div id="voiceResult" hidden>
+<small id="emptyVoice">Nessun vocale ricevuto</small>
+<button id="listen" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3l14 9-14 9z"/></svg><span id="listenLabel">Ascolta il vocale</span></button>
+</div>
 <div class="line"><span id="info">Ricezione inattiva</span><button id="clear">Cancella</button></div>
 </div>
+<div id="textPanel">
 <div class="line caption"><label for="msg">Messaggio da inviare</label><small id="count"></small></div>
 <textarea id="msg" rows="2" maxlength="96" placeholder="Scrivi qui…">Ciao!</textarea>
+</div>
+<div id="voicePanel" hidden>
+<div class="line caption"><b>Vocale da inviare</b><div class="line"><span id="length">0,0 / 5 s</span><button hidden id="discard" aria-label="Elimina il vocale da inviare" title="Elimina il vocale da inviare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button></div></div>
+<div class="tools">
+<button id="record" aria-pressed="false">Registra</button>
+<button id="preview" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3l14 9-14 9z"/></svg><span id="previewLabel">Riascolta</span></button>
+</div>
+</div>
 <div class="line caption"><label for="key">Password</label><small id="duration"></small></div>
 <div class="field"><input id="key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Facoltativa" aria-describedby="hint">
 <button id="eye" aria-label="Mostra password" aria-pressed="false" title="Mostra password"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg></button></div>
@@ -67,8 +107,11 @@ footer{text-align:center;margin-top:20px}#count{white-space:nowrap}
 <button id="rx" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0014 0v-2M12 19v3M9 22h6"/></svg><span id="rxlabel">Ricevi</span></button>
 <button id="tx" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM16 8q4 4 0 8M19 5q6 7 0 14"/></svg><span id="txlabel">Trasmetti</span></button>
 </div></div></article>
-<footer>Due dispositivi a mezzo metro · Volume al 30%<br>Prima premi <b>Ricevi</b>, poi <b>Trasmetti</b> sull’altro dispositivo.</footer>
+<footer id="textHelp">Due dispositivi a mezzo metro · Volume al 30%<br>Prima premi <b>Ricevi</b>, poi <b>Trasmetti</b> sull’altro dispositivo.</footer>
+<footer id="voiceHelp" hidden><b>Voce</b> su entrambi · Dispositivi fermi a 30 cm<br>Volume al 30% · Lascia lo schermo acceso.<br>Al termine premi <b>Ascolta</b> sul ricevitore.</footer>
 </main>
+<script src="voice.js?v=4"></script>
+<script src="codec.js?v=4"></script>
 <script>
 'use strict';
 const english=false,tr=s=>s;
@@ -85,23 +128,62 @@ $('eye').onclick=()=>{
  $('eye').title=visible?'Nascondi password':'Mostra password';
  $('eye').setAttribute('aria-label',$('eye').title);
 };
+let voice=false,draft=null,inbox=null,recording=null;
+let textInfo='',voiceInfo='';
+const time=s=>s.toFixed(1).replace('.',',')+' s';
+const states={rx:'RICEZIONE',tx:'INVIO',record:'REGISTRO',preview:'ANTEPRIMA',play:'ASCOLTO',packing:'PREPARO'};
 function count(){
- $('state').textContent=mode==='rx'?'RICEZIONE':mode==='tx'?'TRASMISSIONE':'PRONTA';
+ $('state').textContent=states[mode]||'PRONTA';
  $('led').dataset.mode=mode;
  $('rxlabel').textContent=mode==='rx'?'Ferma':'Ricevi';
  $('txlabel').textContent=mode==='tx'?'Ferma':'Trasmetti';
- for(const k of ['rx','tx'])$(k).setAttribute('aria-pressed',String(mode===k));
- $('rx').disabled=mode==='tx';
- msg.disabled=key.disabled=!!mode;
-
+ for(const k of ['rx','tx','record'])$(k).setAttribute('aria-pressed',String(mode===k));
+ $('rx').disabled=!!mode&&mode!=='rx';
+ msg.disabled=key.disabled=$('textTab').disabled=$('voiceTab').disabled=$('clear').disabled=!!mode;
+ $('discard').hidden=!draft||!!mode;
+ $('record').disabled=!!mode&&mode!=='record';
+ $('record').textContent=mode==='record'?'Ferma':draft?'Rifai':'Registra';
+ $('preview').disabled=!draft||!!mode&&mode!=='preview';
+ $('previewLabel').textContent=mode==='preview'?'Ferma':'Riascolta';
+ $('listen').disabled=!!mode&&mode!=='play';
+ $('listen').hidden=!inbox;$('emptyVoice').hidden=!!inbox;
+ $('listenLabel').textContent=mode==='play'?'Ferma':'Ascolta · '+time(inbox?inbox.length/8000:0);
  const n=enc.encode(msg.value).length;
- $('count').textContent=n+' / 96 byte'+(english?'s':'');
- $('duration').textContent=(2.96+1.84*(1+blocks(n+(key.value?44:0)))).toFixed(1)+' s · '+(tr(key.value?'Cifrato':'In chiaro'));
- $('tx').disabled=mode==='rx'||!n||n>96;
+ $('count').textContent=n+' / 96 byte';
  $('count').style.color=n>96?'#ffab80':'';
+ const privacy=key.value?'Cifrato':'In chiaro';
+ if(voice){
+  $('length').textContent=(draft?time(draft.bytes.length/500):'0,0 s')+' / 5 s';
+  $('duration').textContent=draft?'Invio '+time(VoiceLink.duration(draft.bytes.length,!!key.value))+' · '+privacy:privacy;
+ }else $('duration').textContent=time(2.96+1.84*(1+blocks(n+(key.value?44:0))))+' · '+privacy;
+ $('tx').disabled=mode!=='tx'&&(!!mode||(voice?!draft:!n||n>96));
 }
-msg.oninput=key.oninput=count; count();
-$('clear').onclick=()=>{$('result').textContent='';$('info').textContent=tr(mode==='rx'?'In ascolto':'Ricezione inattiva')};
+function redrawInfo(){
+ $('info').textContent=(voice?voiceInfo:textInfo)||'Ricezione inattiva';
+}
+function selectVoice(on){
+ if(mode)return;
+ if(on&&(typeof VoiceLink==='undefined'||typeof VoiceCodec==='undefined')){
+  status('Voce non caricata. Aggiorna la pagina.');return;
+ }
+ if(!voice&&$('result').textContent)textInfo=$('info').textContent;
+ voice=on;
+ $('textTab').setAttribute('aria-pressed',String(!on));
+ $('voiceTab').setAttribute('aria-pressed',String(on));
+ for(const k of ['textPanel','result','textHelp'])$(k).hidden=on;
+ for(const k of ['voicePanel','voiceResult','voiceHelp'])$(k).hidden=!on;
+ $('meter').textContent=voice?'Max 5 s':'16 toni';
+ status(voice?(draft?'Nota pronta. Premi Trasmetti.':'Premi Registra o attendi un vocale con Ricevi.'):'Premi Ricevi sul primo dispositivo.');
+ redrawInfo();count();
+ if(voice)VoiceCodec.load().catch(e=>{if(voice&&!mode)status(e.message)});
+}
+$('textTab').onclick=()=>selectVoice(false);
+$('voiceTab').onclick=()=>selectVoice(true);
+msg.oninput=key.oninput=count;
+$('clear').onclick=()=>{
+ if(voice){inbox=null;voiceInfo=''}else{$('result').textContent='';textInfo=''}
+ redrawInfo();count();status('Ricezione cancellata.');
+};
 function crc(bytes){
  let c=65535;
  for(const v of bytes){c^=v<<8;for(let i=0;i<8;i++)c=((c<<1)^((c&32768)?0x1021:0))&65535}
@@ -170,28 +252,129 @@ draw();
 function audioMode(value){
  try{if(navigator.audioSession)navigator.audioSession.type=value}catch{}
 }
-function stop(s='Pronto · Ricezione inattiva'){
- generation++;clearTimeout(timer);
- if(mode==='tx')audioMode('auto');
- if(node){if(node.port)node.port.close();node.onaudioprocess=null;node.disconnect()}
+function disconnect(){
+ clearTimeout(timer);
+ if(node){
+  if(node.port){node.port.onmessage=null;node.port.postMessage('stop');node.port.close()}
+  node.onaudioprocess=null;node.disconnect()
+ }
  if(source){source.onended=null;if(source.stop)try{source.stop()}catch{}source.disconnect()}
  stream?.getTracks().forEach(t=>t.stop());node=source=stream=null;
- mode='';levels=[];draw();status(s);$('meter').textContent='16 toni';
- if(!$('result').textContent)$('info').textContent=tr('Ricezione inattiva');
- count();
+}
+function stop(s='Pronta · Ricezione inattiva'){
+ generation++;disconnect();recording=null;
+ if(['tx','play','preview'].includes(mode))audioMode('auto');
+ mode='';levels=[];draw();status(s);$('meter').textContent=voice?'Max 5 s':'16 toni';
+ if(!voice&&$('result').textContent)textInfo=$('info').textContent;
+ redrawInfo();count();
 }
 window.addEventListener('pagehide',()=>stop());
-async function start(kind){
- $('meter').textContent=english?'v3 · 16 tones':'16 toni';
- const id=++generation;mode=kind;count();
- try{
- if(kind==='tx'){
-  audioMode('playback');
-  if(!$('result').textContent)$('info').textContent='Regola il volume durante i toni';
+document.addEventListener('visibilitychange',()=>{
+ if(voice&&mode&&document.hidden)stop('Operazione interrotta. Lascia la pagina aperta.');
+});
+function meter(samples){
+ let peak=0;levels=[];
+ for(let i=0;i<16;i++){
+  let value=0;
+  for(let k=i*samples.length>>4;k<((i+1)*samples.length>>4);k++)value=Math.max(value,Math.abs(samples[k]));
+  peak=Math.max(peak,value);levels.push(value*2);
  }
- ctx??=new AudioContext();await ctx.resume();if(id!==generation)return;
- if(kind==='tx'&&ctx.state&&ctx.state!=='running'){stop('Audio sospeso · Riapri in Safari e riprova');return}
+ draw();return peak;
+}
+function recordingFeed(rate,id){
+ const rec=recording={samples:new Float32Array(5*rate),length:0,rate,id};
+ return block=>{
+  if(id!==generation||mode!=='record')return;
+  const n=Math.min(block.length,rec.samples.length-rec.length);
+  rec.samples.set(block.subarray(0,n),rec.length);rec.length+=n;
+  meter(block);
+  $('length').textContent=time(rec.length/rate)+' / 5 s';
+  if(rec.length===rec.samples.length)finishRecording();
+ }
+}
+async function finishRecording(){
+ if(!recording){stop('Registrazione annullata.');return}
+ const {samples,length,rate,id}=recording;
+ recording=null;disconnect();mode='packing';count();
+ if(length<.24*rate){stop('Vocale troppo breve. Premi Registra e parla.');return}
+ status('Preparo il vocale…');
+ try{
+  const bytes=await VoiceCodec.encode(samples.subarray(0,length),rate);
+  if(id!==generation)return;
+  const pcm=await VoiceCodec.decode(bytes);
+  if(id!==generation)return;
+  draft={bytes,pcm};stop('Vocale pronto. Premi Ricevi sull’altro dispositivo, poi Trasmetti.');
+ }catch(e){if(id===generation)stop(e.message)}
+}
+function voiceReceiver(rate,id,pw){
+ const active=()=>id===generation;
+ const feed=VoiceLink.listen(rate,pw,
+  s=>{if(active())status(s)},
+  async (bytes,recovered)=>{
+   if(!active())return;
+   disconnect();
+   try{
+    const pcm=await VoiceCodec.decode(bytes);
+    if(!active())return;
+    inbox=pcm;voiceInfo=(pw?'Decifrato':'In chiaro')+' · '+new Date().toLocaleTimeString('it-IT');
+    stop(recovered?'Vocale ricevuto · '+recovered+(recovered===1?' blocco recuperato':' blocchi recuperati'):'Vocale ricevuto. Premi Ascolta.');
+   }catch(e){if(active())stop(e.message)}
+  },s=>{if(active())stop(s)}
+ );
+ return block=>{
+  if(!active())return;
+  const peak=meter(block);
+  $('meter').textContent=peak>.97?'Abbassa volume':peak<.0001?'Silenzio':Math.round(20*Math.log10(peak))+' dBFS';
+  feed(block);
+ };
+}
+function playVoice(id,pcm,rate,transmit){
+ // Usare la frequenza nativa del dispositivo anche per la riproduzione a 8 kHz.
+ const outRate=ctx.sampleRate;
+ const buf=ctx.createBuffer(1,Math.ceil(pcm.length*outRate/rate),outRate);
+ const a=buf.getChannelData(0);
+ for(let i=0;i<a.length;i++){
+  const at=i*rate/outRate,j=Math.floor(at),f=at-j;
+  a[i]=pcm[j]*(1-f)+(pcm[j+1]||0)*f;
+ }
+ source=ctx.createBufferSource();source.buffer=buf;source.connect(ctx.destination);
+ source.onended=()=>{if(id===generation)stop(transmit?'Invio finito. Controlla l’altro dispositivo.':'Ascolto terminato.')};
+ const t=ctx.currentTime;source.start(t);
+ const label=transmit?'Invio':mode==='preview'?'Anteprima':'Ascolto';
+ function paint(){
+  if(id!==generation)return;
+  const elapsed=Math.max(0,ctx.currentTime-t),left=Math.max(0,buf.duration-elapsed);
+  const i=Math.round(elapsed*outRate);
+  meter(a.subarray(i,i+1024));
+  $('meter').textContent=time(left);
+  const s=transmit&&elapsed<.6?'Partenza…':label+' · '+Math.min(100,Math.floor(elapsed/buf.duration*100))+'%';
+  if($('status').textContent!==s)status(s);
+  requestAnimationFrame(paint);
+ }
+ paint();
+}
+async function start(kind){
+ if(mode)return;
+ $('meter').textContent=voice?'Max 5 s':'16 toni';
+ const id=++generation;mode=kind;count();
+ const playback=['tx','preview','play'].includes(kind);
+ try{
+ if(playback){
+  audioMode('playback');
+  if(kind==='tx'&&(voice?!inbox:!$('result').textContent))$('info').textContent='Regola il volume durante i toni';
+ }
+ if(!ctx||ctx.state==='closed'){ctx=new AudioContext();workletReady=false}
+ await ctx.resume();if(id!==generation)return;
+ if(ctx.state&&ctx.state!=='running'){stop('Audio sospeso · Riapri in Safari e riprova');return}
  const rate=ctx.sampleRate;
+ if(voice&&playback){
+  if(kind==='tx'){
+   status('Preparo i dati…');
+   const packet=await VoiceLink.send(draft.bytes,key.value);
+   if(id===generation)playVoice(id,packet,VoiceLink.rate,true);
+  }else playVoice(id,kind==='preview'?draft.pcm:inbox,8000,false);
+  return;
+ }
  if(kind==='tx'){
   status('Preparazione…');
   const tones=await frame(msg.value,key.value);if(id!==generation)return;
@@ -213,14 +396,19 @@ async function start(kind){
  const mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
  if(id!==generation){mic.getTracks().forEach(t=>t.stop());return}
  stream=mic;source=ctx.createMediaStreamSource(stream);
- $('result').textContent='';
- const feed=receiver(rate,id,key.value);
+ let feed;
+ if(kind==='record')feed=recordingFeed(rate,id);
+ else if(voice)feed=voiceReceiver(rate,id,key.value);
+ else{
+  $('result').textContent='';textInfo='';
+  feed=receiver(rate,id,key.value);
+ }
  if(ctx.audioWorklet){
   try{
    if(!workletReady){
     const url=URL.createObjectURL(new Blob([`class Capture extends AudioWorkletProcessor{
-     constructor(){super();this.buf=new Float32Array(2048);this.i=0}
-     process(ins){const ch=ins[0]?.[0];if(ch)for(const x of ch){
+     constructor(){super();this.buf=new Float32Array(2048);this.i=0;this.live=true;this.port.onmessage=()=>this.live=false}
+     process(ins){if(!this.live)return false;const ch=ins[0]?.[0];if(ch)for(const x of ch){
       this.buf[this.i++]=x;if(this.i===2048){this.port.postMessage(this.buf);this.i=0}
      }return true}
     }registerProcessor('modem-capture',Capture)`],{type:'text/javascript'}));
@@ -231,16 +419,28 @@ async function start(kind){
   }catch{if(id!==generation)return;node=null}
  }
  if(!node){
- node=ctx.createScriptProcessor(2048,1,1);
- node.onaudioprocess=e=>{if(id===generation)feed(e.inputBuffer.getChannelData(0))};
+  node=ctx.createScriptProcessor(2048,1,1);
+  node.onaudioprocess=e=>{if(id===generation)feed(e.inputBuffer.getChannelData(0))};
  }
  source.connect(node);node.connect(ctx.destination);
  stream.getAudioTracks()[0].onended=()=>{if(id===generation)stop('Microfono scollegato')};
- status('In ascolto · Ora invia dall’altro dispositivo');$('info').textContent=tr('Ascolto attivo per 2 minuti');
- timer=setTimeout(()=>stop('Tempo scaduto · Riavvia l’ascolto'),120000);
- }catch(e){if(id===generation)stop(kind==='tx'?'Audio non disponibile. Prova con Chrome o Edge.':'Controlla il microfono e il permesso del sito, poi riprova.')}
+ if(kind==='record'){
+  status('Parla ora. Premi Ferma o attendi 5 secondi.');
+  $('length').textContent='0,0 s / 5 s';
+  timer=setTimeout(()=>{if(id===generation)finishRecording()},6500);
+ }else{
+  status('In ascolto · Ora invia dall’altro dispositivo');$('info').textContent='In ascolto · Max 2 min';
+  timer=setTimeout(()=>{if(id===generation)stop('Tempo scaduto · Riavvia l’ascolto')},120000);
+ }
+ }catch(e){if(id===generation)stop(playback?'Audio non disponibile. Riapri la pagina nel browser.':'Controlla il microfono e il permesso del sito, poi riprova.')}
 }
 $('rx').onclick=()=>mode==='rx'?stop():start('rx');$('tx').onclick=()=>mode==='tx'?stop():start('tx');
+$('discard').onclick=()=>{draft=null;count();status('Vocale eliminato. Premi Registra per ricominciare.')};
+$('record').onclick=()=>mode==='record'?finishRecording():start('record');
+$('preview').onclick=()=>mode==='preview'?stop('Anteprima interrotta.'):start('preview');
+$('listen').onclick=()=>mode==='play'?stop('Ascolto interrotto.'):start('play');
+window.addEventListener('hashchange',()=>selectVoice(location.hash==='#voce'));
+selectVoice(location.hash==='#voce');
 function receiver(rate,id,pw){
  const n=Math.round(rate*.020), ring=new Float32Array(n);
  const coeff=Array.from({length:16},(_,i)=>2*Math.cos(2*Math.PI*hz(i)/rate));
@@ -310,7 +510,7 @@ function receiver(rate,id,pw){
   }
   if(end&&tick>end)finish();else if(deadline&&tick>deadline&&!packet)fail();
   if(tick<hold)return;
-  if(!packet&&!deadline&&peak>.001&&++activity===270)say("Audio presente · Inizio non riconosciuto, verifica v3","Audio present · Start not detected, check v3");
+  if(!packet&&!deadline&&peak>.001&&++activity===270)say("Audio presente · Inizio non riconosciuto, verifica SMS","Audio present · Start not detected, check v3");
   p.history.push(peak>.00006?tone:-1);if(p.history.length>sync.length)p.history.shift();
   if(p.history.length===10){
    const match=tag=>tag.reduce((n,x,i)=>n+(x===p.history[i]),0)>=9;
