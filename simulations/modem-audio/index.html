@@ -51,23 +51,23 @@ footer{text-align:center;margin-top:20px}#count{white-space:nowrap}
 <div class="shell">
 <header><h1>Radiolina</h1><div class="slots"></div><span id="led"></span></header>
 <div class="screen">
-<div class="line"><span>V3 · <span id="state">PRONTA</span></span><span id="meter">16 toni</span></div>
+<div class="line"><span>V3.2 · <span id="state">PRONTA</span></span><span id="meter">16 toni</span></div>
 <canvas id="graph" width="1200" height="100" aria-label="Segnale acustico"></canvas>
-<span role="status" id="status">Premi Ricevi sul primo PC.</span>
+<span role="status" id="status">Premi Ricevi sul primo dispositivo.</span>
 <output id="result" aria-label="Ultimo messaggio ricevuto"></output>
-<div class="line"><span id="info">Microfono spento</span><button id="clear">Cancella</button></div>
+<div class="line"><span id="info">Ricezione inattiva</span><button id="clear">Cancella</button></div>
 </div>
 <div class="line caption"><label for="msg">Messaggio da inviare</label><small id="count"></small></div>
 <textarea id="msg" rows="2" maxlength="96" placeholder="Scrivi qui…">Ciao!</textarea>
 <div class="line caption"><label for="key">Password</label><small id="duration"></small></div>
 <div class="field"><input id="key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Facoltativa" aria-describedby="hint">
 <button id="eye" aria-label="Mostra password" aria-pressed="false" title="Mostra password"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg></button></div>
-<small id="hint">Per cifrare, usa la stessa password sui due PC.</small>
+<small id="hint">Per cifrare, usa la stessa password sui due dispositivi.</small>
 <div class="controls">
 <button id="rx" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0014 0v-2M12 19v3M9 22h6"/></svg><span id="rxlabel">Ricevi</span></button>
 <button id="tx" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM16 8q4 4 0 8M19 5q6 7 0 14"/></svg><span id="txlabel">Trasmetti</span></button>
 </div></div></article>
-<footer>Due PC a mezzo metro · Volume al 30%<br>Prima premi <b>Ricevi</b>, poi <b>Trasmetti</b> sull’altro PC.</footer>
+<footer>Due dispositivi a mezzo metro · Volume al 30%<br>Prima premi <b>Ricevi</b>, poi <b>Trasmetti</b> sull’altro dispositivo.</footer>
 </main>
 <script>
 'use strict';
@@ -101,7 +101,7 @@ function count(){
  $('count').style.color=n>96?'#ffab80':'';
 }
 msg.oninput=key.oninput=count; count();
-$('clear').onclick=()=>{$('result').textContent='';$('info').textContent=tr(mode==='rx'?'In ascolto':'Microfono spento')};
+$('clear').onclick=()=>{$('result').textContent='';$('info').textContent=tr(mode==='rx'?'In ascolto':'Ricezione inattiva')};
 function crc(bytes){
  let c=65535;
  for(const v of bytes){c^=v<<8;for(let i=0;i<8;i++)c=((c<<1)^((c&32768)?0x1021:0))&65535}
@@ -167,13 +167,17 @@ function draw(){
  }
 }
 draw();
-function stop(s='Pronto · Microfono spento'){
+function audioMode(value){
+ try{if(navigator.audioSession)navigator.audioSession.type=value}catch{}
+}
+function stop(s='Pronto · Ricezione inattiva'){
  generation++;clearTimeout(timer);
+ if(mode==='tx')audioMode('auto');
  if(node){if(node.port)node.port.close();node.onaudioprocess=null;node.disconnect()}
  if(source){source.onended=null;if(source.stop)try{source.stop()}catch{}source.disconnect()}
  stream?.getTracks().forEach(t=>t.stop());node=source=stream=null;
  mode='';levels=[];draw();status(s);$('meter').textContent='16 toni';
- if(!$('result').textContent)$('info').textContent=tr('Microfono spento');
+ if(!$('result').textContent)$('info').textContent=tr('Ricezione inattiva');
  count();
 }
 window.addEventListener('pagehide',()=>stop());
@@ -181,7 +185,12 @@ async function start(kind){
  $('meter').textContent=english?'v3 · 16 tones':'16 toni';
  const id=++generation;mode=kind;count();
  try{
+ if(kind==='tx'){
+  audioMode('playback');
+  if(!$('result').textContent)$('info').textContent='Regola il volume durante i toni';
+ }
  ctx??=new AudioContext();await ctx.resume();if(id!==generation)return;
+ if(kind==='tx'&&ctx.state&&ctx.state!=='running'){stop('Audio sospeso · Riapri in Safari e riprova');return}
  const rate=ctx.sampleRate;
  if(kind==='tx'){
   status('Preparazione…');
@@ -192,7 +201,7 @@ async function start(kind){
    for(let i=from;i<end;i++)a[i]=.32*Math.sin(2*Math.PI*hz(v)*(i-from)/rate)*Math.min(1,(i-from)/(.004*rate),(end-i)/(.004*rate));
   });
   source=ctx.createBufferSource();source.buffer=buf;source.connect(ctx.destination);
-  source.onended=()=>{if(id===generation)stop('Suono terminato · Controlla l’altro PC')};
+  source.onended=()=>{if(id===generation)stop('Invio finito · Controlla il ricevitore')};
   const t=ctx.currentTime;source.start(t);
   function paint(){
    if(id!==generation)return;
@@ -227,7 +236,7 @@ async function start(kind){
  }
  source.connect(node);node.connect(ctx.destination);
  stream.getAudioTracks()[0].onended=()=>{if(id===generation)stop('Microfono scollegato')};
- status('In ascolto · Ora invia dall’altro PC');$('info').textContent=tr('Ascolto attivo per 2 minuti');
+ status('In ascolto · Ora invia dall’altro dispositivo');$('info').textContent=tr('Ascolto attivo per 2 minuti');
  timer=setTimeout(()=>stop('Tempo scaduto · Riavvia l’ascolto'),120000);
  }catch(e){if(id===generation)stop(kind==='tx'?'Audio non disponibile. Prova con Chrome o Edge.':'Controlla il microfono e il permesso del sito, poi riprova.')}
 }
@@ -253,7 +262,7 @@ function receiver(rate,id,pw){
    if(id!==generation)return;
    $('result').textContent=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
    $('info').textContent=tr(encrypted?'Decifrato':'In chiaro')+' · '+new Date().toLocaleTimeString(english?'en-GB':'it-IT');
-   stop(recovered?(english?'Message received · One block restored':'Messaggio ricevuto · Un blocco recuperato'):(english?'Message received · Microphone off':'Messaggio ricevuto · Microfono spento'));
+   stop(recovered?(english?'Message received · One block restored':'Messaggio ricevuto · Un blocco recuperato'):(english?'Message received · Microphone off':'Messaggio ricevuto · Ricezione inattiva'));
   }catch{if(id===generation)stop('Decifratura fallita · Controlla la password e riprova')}
  }
 
