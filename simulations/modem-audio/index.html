@@ -1,145 +1,104 @@
 <!doctype html>
 <html lang="it">
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Modem acustico · Cristian Taccioli</title>
+<title>Radiolina · Cristian Taccioli</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f6f1;color:#102730;font:16px/1.5 system-ui,sans-serif}
-main{width:min(980px,92%);margin:auto;padding:22px 0}nav,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-a{color:#006958}nav,small,footer{font-size:14px;color:#496168}h1{font-size:clamp(34px,5vw,52px);letter-spacing:-.05em;line-height:1.1;margin:30px 0 8px}p{margin:6px 0 15px}
-section,details{border:1px solid #d5dfda;border-radius:18px;background:white;padding:22px}
-.scope{background:#102730;color:#ccff82;border:none;margin:20px 0 14px;padding:14px 20px;font:14px monospace}
-canvas{display:block;width:100%;height:80px;margin:6px 0}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}
-h2{font-size:23px;margin:0 0 6px;letter-spacing:-.03em}b{color:#007361;font: bold 13px monospace;letter-spacing:.08em}
-button,input,textarea,output{font:inherit;border:1px solid #b8cac5;border-radius:10px;padding:12px}
-button{cursor:pointer;background:#006857;color:white;font-weight:650;border:none;width:100%}button:hover{background:#005146}button:disabled{opacity:.55;cursor:default}
-#stop,#clear{color:inherit;background:none;padding:3px;width:auto;text-decoration:underline;font-size:14px}
-textarea,output{display:block;width:100%;height:112px;resize:none;margin:10px 0 6px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}output{background:#ecf8f2}output:empty:before{content:attr(data-empty);color:#53716c}
-.grid .row{margin-bottom:14px;min-height:28px}.grid p{font-size:15px;min-height:46px}
-.key{padding:14px 20px}input{width:min(100%,320px);padding:9px}details{font-size:15px;padding:14px 20px}summary{cursor:pointer;font-weight:600}footer{margin:15px 0}
-@media(max-width:710px){.grid{grid-template-columns:1fr}.grid p{min-height:0}section{padding:16px}input{width:100%}}
+*{box-sizing:border-box}
+body{margin:0;color:#f9faf9;font:15px/1.35 system-ui,sans-serif;background:radial-gradient(#9daba955 .8px,transparent 1px) 0 0/19px 19px,#edf1ed}
+main{width:min(440px,93%);margin:auto;padding:16px 0 24px}
+nav,header,.line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+nav,a,footer{font-size:14px;color:#364748}a{text-underline-offset:4px}
+article{position:relative;isolation:isolate;margin:90px 0 0}
+.antenna,.dial,.ear{position:absolute;bottom:99%;z-index:-1;background:linear-gradient(90deg,#141719,#42494a 30%,#222729 70%,#101315);box-shadow:inset 0 2px 2px #ffffff42}
+.antenna{height:81px;left:11%;width:26px;border-radius:10px 10px 0 0}
+.antenna:after{content:'';position:absolute;bottom:0;left:-9px;width:44px;height:28px;background:inherit;border-top:4px solid #ee8b3c;border-radius:6px}
+.dial{right:11%;width:59px;height:38px;border-radius:9px;border-top:5px solid #ef8f3a;background:repeating-linear-gradient(90deg,#0005 0 3px,transparent 3px 6px),linear-gradient(90deg,#16191c,#535758,#141719)}
+.ear{left:-5px;bottom:auto;top:15%;height:68px;width:10px;border-radius:6px;background:#272a2e}
+.shell{padding:18px clamp(14px,4vw,25px) 22px;background:linear-gradient(115deg,#3b4246,#23292d 40%,#1c2125);border:3px solid #12171a;border-radius:36px 36px 30px 30px;box-shadow:inset 0 2px 2px #ffffff42,inset 0 -7px 0 #111619,0 20px 34px -15px #0e222977}
+header{margin:0 6px 14px}h1{margin:0;font-size:19px;letter-spacing:2px;text-transform:uppercase;font-style:italic}
+.slots{width:26%;height:27px;background:repeating-linear-gradient(#121518 0 4px,#53595b 5px,transparent 6px 8px);border-radius:5px}
+#led{width:12px;height:12px;border-radius:50%;background:#687176;box-shadow:0 0 0 3px #1117}
+#led[data-mode=rx]{background:#51ffb2;box-shadow:0 0 12px #51ffb2}
+#led[data-mode=tx]{background:#ffa04a;box-shadow:0 0 12px #ffa04a}
+.screen{background:linear-gradient(140deg,#d9f6be,#a9daba);color:#152f2b;border:6px solid #101519;box-shadow:0 1px 1px #fff4,inset 0 3px 8px #18352b45;border-radius:16px;padding:10px 13px;font:600 13px/1.25 ui-monospace,monospace}
+canvas{display:block;width:100%;height:26px;margin:6px 0}
+#status{display:block;font:700 15px/1.25 system-ui;min-height:39px;border-bottom:1px solid #132d2638;padding-bottom:4px}
+output{display:block;min-height:50px;max-height:135px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:18px;margin-top:8px}
+output:empty:after{content:'Messaggio ricevuto…';font:15px system-ui;color:#405f53}
+button,textarea,input{font:inherit;border:0;border-radius:10px}button{cursor:pointer;font-weight:700}
+input,textarea{width:100%;background:#11181c;color:white;padding:10px 12px;box-shadow:inset 0 2px 4px #0008,0 1px #ffffff40;font-size:16px}
+textarea{display:block;resize:vertical;min-height:62px}label{font-weight:650}small,#clear{font-size:12px;color:#c5cfce}
+#clear{background:none;color:#183d32;padding:4px;text-decoration:underline}
+.field{position:relative;margin:5px 0}input{padding-right:52px}
+#eye{position:absolute;right:0;top:0;height:100%;width:46px;color:#f5f7f9;background:transparent;display:grid;place-items:center}
+svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#eye[aria-pressed=true] .slash{display:none}
+.caption{margin:13px 0 5px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:18px 0 9px}
+.controls button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:64px;color:#09221e;border:2px solid #0e1316;border-radius:16px;box-shadow:0 5px #0a1013,inset 0 2px #ffffff75,inset 0 -4px #0002;font-size:clamp(15px,4vw,18px)}
+#rx{background:linear-gradient(#83efbf,#45c89b)}#tx{background:linear-gradient(#ffbd77,#ff8948);color:#341903}
+.controls button[aria-pressed=true],.controls button:active{transform:translateY(4px);box-shadow:0 1px #000,inset 0 3px 7px #0004}
+button:disabled{opacity:.42;cursor:default}
+:focus-visible{outline:3px solid #4ea6ff;outline-offset:2px}
+footer{text-align:center;margin-top:20px}#count{white-space:nowrap}
+@media(max-height:780px){article{margin-top:46px}.antenna{height:43px}.shell{padding-block:12px 16px}header,.caption{margin-block:5px}.controls{margin-top:10px}.controls button{min-height:52px}}
 </style>
 <main>
-<nav><a href="../" target="_top">← Simulazioni</a><span>Cristian Taccioli</span><a id="language" lang="en" href="?lang=en">English</a></nav>
-<h1>Modem acustico</h1>
-<p>Apri questa pagina su entrambi i PC. Mettili a circa mezzo metro, con le cuffie scollegate e il volume al 30%. Verifica che entrambi mostrino v3.</p>
-<section class="scope">
-<div class="row"><span id="status" role="status">Pronto · Microfono spento</span><button hidden id="stop">Interrompi</button></div>
-<canvas id="graph" width="1200" height="100" aria-label="Intensità dei 16 toni"></canvas>
-<div class="row"><span>900 Hz</span><span id="meter">v3 · 16 toni</span><span>2400 Hz</span></div>
-</section>
-<section class="key">
-<div class="row"><label for="key"><strong>Password facoltativa</strong><br><small>Per cifrare, scrivi la stessa frase segreta su entrambi i PC.</small></label>
-<input id="key" type="password" autocomplete="off" placeholder="Vuota per la prova in chiaro"></div></section>
-<div class="grid">
-<section><b>01 / RX · MICROFONO</b><h2>Ricezione</h2>
-<p>Premi il pulsante e consenti il microfono. Aspetta che compaia “In ascolto”.</p>
-<button id="rx">Avvia ricezione</button>
-<output data-empty="In attesa di un messaggio…" id="result" aria-label="Ultimo messaggio ricevuto"></output>
-<div class="row"><small id="info">Microfono spento</small><button id="clear">Cancella</button></div>
-</section>
-<section><b>02 / TX · ALTOPARLANTE</b><h2>Trasmissione</h2>
-<p>Quando l’altro PC è in ascolto, invia il testo e lascia finire tutti i toni.</p>
-<button id="tx">Trasmetti messaggio</button>
-<textarea id="msg" aria-label="Messaggio da inviare" maxlength="96">Ciao da Cesena!</textarea>
-<div class="row"><small id="count"></small><small id="duration"></small></div>
-</section></div>
-<p>Per rispondere, premi <strong>Interrompi</strong> sul PC in ascolto e inverti i ruoli. Ogni PC può ricevere o trasmettere, a turno.</p>
-<details><summary>Come funziona e cosa fare se non arriva il testo</summary>
-<p>Dopo circa un secondo parte il segnale di inizio. I blocchi numerati e un blocco di riserva permettono di recuperare una perdita. Il segnale finale avvia il controllo del messaggio. Il browser associa ogni gruppo di 4 bit a uno di 16 toni. Il ricevitore cerca una sequenza iniziale, misura i toni e controlla i dati con un CRC. Se il controllo fallisce, riprova più vicino, evita rumori e disattiva la soppressione del rumore del microfono. Se le barre si muovono ma manca “Inizio riconosciuto”, controlla di avere la versione v3 su entrambi i PC. Tieni la pagina in primo piano e controlla l’ingresso audio del browser.</p>
-<p>Senza password chiunque senta i toni può recuperare il testo. Con una frase lunga e unica il browser usa PBKDF2-SHA256 (600.000 iterazioni) e AES-GCM a 256 bit. La lunghezza resta osservabile. Con password impostata vengono accettati solo messaggi cifrati. Prototipo didattico, senza verifica dell’identità o protezione dalle ritrasmissioni.</p>
-<p>Formato sperimentale v3 per due copie di questa pagina, incompatibile con i WAV di ModemAudio.py. La prova avviene nella stanza. La pagina non comanda radio e non invia audio, testo o password al server. Il microfono si spegne dopo due minuti o quando interrompi l’ascolto.</p></details>
-<footer>Elaborazione locale · Nessuna registrazione audio · L’invio termina senza conferma dal secondo PC.</footer>
+<nav><a href="../">← Simulazioni</a><span>Cristian Taccioli</span></nav>
+<article>
+<div class="antenna"></div><div class="dial"></div><div class="ear"></div>
+<div class="shell">
+<header><h1>Radiolina</h1><div class="slots"></div><span id="led"></span></header>
+<div class="screen">
+<div class="line"><span>V3 · <span id="state">PRONTA</span></span><span id="meter">16 toni</span></div>
+<canvas id="graph" width="1200" height="100" aria-label="Segnale acustico"></canvas>
+<span role="status" id="status">Premi Ricevi sul primo PC.</span>
+<output id="result" aria-label="Ultimo messaggio ricevuto"></output>
+<div class="line"><span id="info">Microfono spento</span><button id="clear">Cancella</button></div>
+</div>
+<div class="line caption"><label for="msg">Messaggio da inviare</label><small id="count"></small></div>
+<textarea id="msg" rows="2" maxlength="96" placeholder="Scrivi qui…">Ciao!</textarea>
+<div class="line caption"><label for="key">Password</label><small id="duration"></small></div>
+<div class="field"><input id="key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Facoltativa" aria-describedby="hint">
+<button id="eye" aria-label="Mostra password" aria-pressed="false" title="Mostra password"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg></button></div>
+<small id="hint">Per cifrare, usa la stessa password sui due PC.</small>
+<div class="controls">
+<button id="rx" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0014 0v-2M12 19v3M9 22h6"/></svg><span id="rxlabel">Ricevi</span></button>
+<button id="tx" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM16 8q4 4 0 8M19 5q6 7 0 14"/></svg><span id="txlabel">Trasmetti</span></button>
+</div></div></article>
+<footer>Due PC a mezzo metro · Volume al 30%<br>Prima premi <b>Ricevi</b>, poi <b>Trasmetti</b> sull’altro PC.</footer>
 </main>
 <script>
 'use strict';
-const english=new URLSearchParams(location.search).get('lang')==='en';
-const translations={
- "← Simulazioni": "← Simulations",
- "Cristian Taccioli": "Cristian Taccioli",
- "English": "Italiano",
- "Modem acustico": "Acoustic modem",
- "Apri questa pagina su entrambi i PC. Mettili a circa mezzo metro, con le cuffie scollegate e il volume al 30%. Verifica che entrambi mostrino v3.": "Open this page on both computers. Place them about 50 cm apart, unplug headphones and set the volume to 30%. Check that both show v3.",
- "Pronto · Microfono spento": "Ready · Microphone off",
- "Interrompi": "Stop",
- "900 Hz": "900 Hz",
- "v3 · 16 toni": "v3 · 16 tones",
- "2400 Hz": "2400 Hz",
- "Password facoltativa": "Optional password",
- "Per cifrare, scrivi la stessa frase segreta su entrambi i PC.": "For encryption, enter the same secret phrase on both computers.",
- "01 / RX · MICROFONO": "01 / RX · MICROPHONE",
- "Ricezione": "Receive",
- "Premi il pulsante e consenti il microfono. Aspetta che compaia “In ascolto”.": "Press the button and allow microphone access. Wait until you see “Listening”.",
- "Avvia ricezione": "Start receiving",
- "Microfono spento": "Microphone off",
- "Cancella": "Clear",
- "02 / TX · ALTOPARLANTE": "02 / TX · SPEAKER",
- "Trasmissione": "Transmit",
- "Quando l’altro PC è in ascolto, invia il testo e lascia finire tutti i toni.": "Once the other computer is listening, send the text and let all the tones play.",
- "Trasmetti messaggio": "Transmit message",
- "Ciao da Cesena!": "Hello from Cesena!",
- "Per rispondere, premi ": "To reply, press ",
- " sul PC in ascolto e inverti i ruoli. Ogni PC può ricevere o trasmettere, a turno.": " on the listening computer and swap roles. Each computer can take turns receiving and transmitting.",
- "Come funziona e cosa fare se non arriva il testo": "How it works and what to try if the text does not arrive",
- "Dopo circa un secondo parte il segnale di inizio. I blocchi numerati e un blocco di riserva permettono di recuperare una perdita. Il segnale finale avvia il controllo del messaggio. Il browser associa ogni gruppo di 4 bit a uno di 16 toni. Il ricevitore cerca una sequenza iniziale, misura i toni e controlla i dati con un CRC. Se il controllo fallisce, riprova più vicino, evita rumori e disattiva la soppressione del rumore del microfono. Se le barre si muovono ma manca “Inizio riconosciuto”, controlla di avere la versione v3 su entrambi i PC. Tieni la pagina in primo piano e controlla l’ingresso audio del browser.": "After about a second the start signal plays. Numbered blocks and a parity block allow recovery of one lost block. The end signal triggers verification. The browser maps each group of four bits to one of 16 tones. The receiver listens for a starting sequence, measures the tones and checks the data using a CRC. If the check fails, move closer, reduce background noise and disable microphone noise suppression. If the bars move without “Start detected”, check that both computers use v3. Keep this tab in the foreground and check the browser’s audio input.",
- "Senza password chiunque senta i toni può recuperare il testo. Con una frase lunga e unica il browser usa PBKDF2-SHA256 (600.000 iterazioni) e AES-GCM a 256 bit. La lunghezza resta osservabile. Con password impostata vengono accettati solo messaggi cifrati. Prototipo didattico, senza verifica dell’identità o protezione dalle ritrasmissioni.": "Without a password, anyone who hears the tones can recover the text. Use a long, unique passphrase for PBKDF2-SHA256 (600,000 iterations) and AES-256-GCM. Message length remains observable. With a password set, only encrypted messages are accepted. This educational prototype does not verify identities or prevent replay.",
- "Formato sperimentale v3 per due copie di questa pagina, incompatibile con i WAV di ModemAudio.py. La prova avviene nella stanza. La pagina non comanda radio e non invia audio, testo o password al server. Il microfono si spegne dopo due minuti o quando interrompi l’ascolto.": "Experimental format v3 for two copies of this page. Incompatible with ModemAudio.py WAV files. Sound travels across the room. The page does not control radios or upload audio, text or passwords. The microphone stops after two minutes or when you press Stop.",
- "Elaborazione locale · Nessuna registrazione audio · L’invio termina senza conferma dal secondo PC.": "Local processing · No audio recording · Check the other computer for delivery.",
- "In attesa di un messaggio…": "Waiting for a message…",
- "Intensità dei 16 toni": "Level of each of the 16 tones",
- "Vuota per la prova in chiaro": "Leave empty for plain text",
- "Ultimo messaggio ricevuto": "Last received message",
- "Messaggio da inviare": "Outgoing message",
- "Cifrato": "Encrypted",
- "In chiaro": "Plain text",
- "In ascolto": "Listening",
- "Preparazione…": "Preparing…",
- "Suono terminato · Controlla l’altro PC": "Done · Check the other computer",
- "Invio · ": "Sending · ",
- "Consenti l’accesso al microfono…": "Allow microphone access…",
- "Microfono scollegato": "Microphone disconnected",
- "In ascolto · Ora invia dall’altro PC": "Listening · Send from the other computer now",
- "Ascolto attivo per 2 minuti": "Listening for two minutes",
- "Tempo scaduto · Riavvia l’ascolto": "Time is up · Start receiving again",
- "Audio non disponibile. Prova con Chrome o Edge.": "Audio unavailable. Try Chrome or Edge.",
- "Controlla il microfono e il permesso del sito, poi riprova.": "Check your microphone and site permission, then retry.",
- "Messaggio cifrato · Inserisci la password e ripeti la prova": "Encrypted message · Enter the password and resend",
- "Messaggio in chiaro ignorato · Password attiva": "Plain text ignored · A password is set",
- "Decifrato": "Decrypted",
- "Messaggio ricevuto · Ancora in ascolto": "Message received · Still listening",
- "Decifratura fallita · Controlla la password e riprova": "Decryption failed · Check the password and retry",
- "Segnale incompleto · Avvicina i PC e invia di nuovo": "Incomplete signal · Move closer and send again",
- "Segnale rilevato · Ricezione…": "Signal detected · Receiving…"
-};
-function tr(s){return english && Object.hasOwn(translations,s)?translations[s]:s}
-if(english){
- document.documentElement.lang='en';
- document.title='Acoustic modem · Cristian Taccioli';
- const walker=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT);
- while(walker.nextNode()){const n=walker.currentNode;n.nodeValue=tr(n.nodeValue)}
- for(const el of document.querySelectorAll('[aria-label],[placeholder],[data-empty]')){
-  for(const name of ['aria-label','placeholder','data-empty'])if(el.hasAttribute(name))el.setAttribute(name,tr(el.getAttribute(name)));
- }
- const link=document.getElementById('language');link.lang='it';link.href='?lang=it';
-}
-if(window!==window.top){
- document.querySelector('nav').hidden=true;
- document.querySelector('nav').style.display='none';
- document.querySelector('h1').style.display='none';
- new ResizeObserver(()=>parent.postMessage({modemHeight:document.querySelector('main').offsetHeight},location.origin)).observe(document.querySelector('main'));
-}
+const english=false,tr=s=>s;
 const $=id=>document.getElementById(id), enc=new TextEncoder(), msg=$('msg'), key=$('key');
 const beginTag=[3,9,13,2,7,5,11,1,6,12],endTag=[10,4,8,2,11,6,1,13,9,5];
 const sync=[1,12,4,9,2,13,7,3,11,6], hz=i=>900+100*i;
 let workletReady=false;
 let ctx, stream, source, node, timer, mode='', generation=0, levels=[], last=0;
 function status(s){$('status').textContent=tr(s)}
+$('eye').onclick=()=>{
+ const visible=key.type==='password';
+ key.type=visible?'text':'password';
+ $('eye').setAttribute('aria-pressed',String(visible));
+ $('eye').title=visible?'Nascondi password':'Mostra password';
+ $('eye').setAttribute('aria-label',$('eye').title);
+};
 function count(){
+ $('state').textContent=mode==='rx'?'RICEZIONE':mode==='tx'?'TRASMISSIONE':'PRONTA';
+ $('led').dataset.mode=mode;
+ $('rxlabel').textContent=mode==='rx'?'Ferma':'Ricevi';
+ $('txlabel').textContent=mode==='tx'?'Ferma':'Trasmetti';
+ for(const k of ['rx','tx'])$(k).setAttribute('aria-pressed',String(mode===k));
+ $('rx').disabled=mode==='tx';
+ msg.disabled=key.disabled=!!mode;
+
  const n=enc.encode(msg.value).length;
  $('count').textContent=n+' / 96 byte'+(english?'s':'');
  $('duration').textContent=(2.96+1.84*(1+blocks(n+(key.value?44:0)))).toFixed(1)+' s · '+(tr(key.value?'Cifrato':'In chiaro'));
- $('tx').disabled=!!mode||!n||n>96;
+ $('tx').disabled=mode==='rx'||!n||n>96;
+ $('count').style.color=n>96?'#ffab80':'';
 }
 msg.oninput=key.oninput=count; count();
 $('clear').onclick=()=>{$('result').textContent='';$('info').textContent=tr(mode==='rx'?'In ascolto':'Microfono spento')};
@@ -203,7 +162,7 @@ function draw(){
  const g=$('graph').getContext('2d');g.clearRect(0,0,1200,100);
  for(let i=0;i<16;i++){
   const h=Math.min(98,4+Math.sqrt(levels[i]||0)*200);
-  g.fillStyle=h>50?'#cbff80':'#52d4bc';
+  g.fillStyle=h>50?'#122d26':'#386749';
   g.fillRect(i*75+4,99-h,67,h)
  }
 }
@@ -213,14 +172,14 @@ function stop(s='Pronto · Microfono spento'){
  if(node){if(node.port)node.port.close();node.onaudioprocess=null;node.disconnect()}
  if(source){source.onended=null;if(source.stop)try{source.stop()}catch{}source.disconnect()}
  stream?.getTracks().forEach(t=>t.stop());node=source=stream=null;
- mode='';levels=[];draw();status(s);$('stop').hidden=true;$('rx').disabled=msg.disabled=key.disabled=false;
+ mode='';levels=[];draw();status(s);$('meter').textContent='16 toni';
  if(!$('result').textContent)$('info').textContent=tr('Microfono spento');
  count();
 }
-$('stop').onclick=()=>stop(); window.addEventListener('pagehide',()=>stop());
+window.addEventListener('pagehide',()=>stop());
 async function start(kind){
- $('meter').textContent=english?'v3 · 16 tones':'v3 · 16 toni';
- const id=++generation;mode=kind;$('stop').hidden=false;$('rx').disabled=key.disabled=msg.disabled=true;count();
+ $('meter').textContent=english?'v3 · 16 tones':'16 toni';
+ const id=++generation;mode=kind;count();
  try{
  ctx??=new AudioContext();await ctx.resume();if(id!==generation)return;
  const rate=ctx.sampleRate;
@@ -272,7 +231,7 @@ async function start(kind){
  timer=setTimeout(()=>stop('Tempo scaduto · Riavvia l’ascolto'),120000);
  }catch(e){if(id===generation)stop(kind==='tx'?'Audio non disponibile. Prova con Chrome o Edge.':'Controlla il microfono e il permesso del sito, poi riprova.')}
 }
-$('rx').onclick=()=>start('rx');$('tx').onclick=()=>start('tx');
+$('rx').onclick=()=>mode==='rx'?stop():start('rx');$('tx').onclick=()=>mode==='tx'?stop():start('tx');
 function receiver(rate,id,pw){
  const n=Math.round(rate*.020), ring=new Float32Array(n);
  const coeff=Array.from({length:16},(_,i)=>2*Math.cos(2*Math.PI*hz(i)/rate));
@@ -286,7 +245,7 @@ function receiver(rate,id,pw){
  async function deliver(data){
   const encrypted=data[0]===1;
   if(encrypted!==!!pw){
-   stop(encrypted?tr('Messaggio cifrato · Inserisci la password e ripeti la prova'):tr('Messaggio in chiaro ignorato · Password attiva'));return
+   stop(encrypted?tr('Messaggio cifrato · Inserisci la password e riprova'):tr('Messaggio in chiaro ignorato · Password attiva'));return
   }
   try{
    let bytes=Uint8Array.from(data.slice(2,-2));

@@ -48,41 +48,15 @@
         </p>
       </section>
 
-      <section id="modem" aria-label="Modem acustico / Acoustic modem" style="scroll-margin-top:5rem">
-        <div class="hub-card-body" style="padding:0">
-          <h2>Modem acustico · Acoustic modem</h2>
-          <div class="hub-actions">
-            <a class="button primary" href="#modem-it" lang="it">Italiano · Ricezione e trasmissione</a>
-            <a class="button secondary" href="#modem-en" lang="en">English · Receive and transmit</a>
-          </div>
-          <p id="modem-help">Open on two computers to exchange text through sound. / Apri su due PC per scambiare testo tramite suoni.</p>
-          <div id="modem-panel" hidden>
-            <iframe id="acoustic" title="Modem acustico / Acoustic modem" allow="microphone" style="display:block;width:100%;height:880px;border:0;border-radius:16px"></iframe>
-            <div class="hub-actions"><a id="separate" class="button secondary" href="modem-audio/">Open</a><a href="#modem" id="close-modem" class="button secondary">Close</a></div>
-          </div>
-        </div>
+      <section id="modem" lang="it" aria-label="Radiolina">
+        <h2>Radiolina</h2>
+        <p>Scambia messaggi tra due PC con altoparlante e microfono.</p>
+        <div class="hub-actions"><a class="button primary" id="open-radio" href="modem-audio/?v=3.1">Apri la radiolina →</a></div>
       </section>
       <script>
-      (function(){
-        const frame=document.getElementById('acoustic'),panel=document.getElementById('modem-panel');
-        function change(){
-          const hash=location.hash, en=hash==='#modem-en', show=en||hash==='#modem-it';
-          panel.hidden=!show;
-          document.getElementById('modem-help').hidden=show;
-          if(!show){frame.removeAttribute('src');return}
-          const url='modem-audio/index.html?v=3&lang='+(en?'en':'it');
-          frame.src=url;
-          const link=document.getElementById('separate');
-          link.href=url;link.textContent=en?'Open full page':'Apri a pagina intera';
-          document.getElementById('close-modem').textContent=en?'Close modem':'Chiudi modem';
-          document.getElementById('modem').scrollIntoView();
+        if (['#modem-it','#modem-en'].includes(location.hash)) {
+          location.replace(document.getElementById('open-radio').href);
         }
-        window.addEventListener('message',function(e){
-          if(e.origin===location.origin&&e.source===frame.contentWindow&&Number.isFinite(e.data?.modemHeight))
-            frame.style.height=Math.min(5000,Math.max(300,e.data.modemHeight+5))+'px';
-        });
-        window.addEventListener('hashchange',change);change();
-      })();
       </script>
       <section class="hub-list" aria-label="Available simulations">
         <article class="hub-card"><div class="hub-card-body">
