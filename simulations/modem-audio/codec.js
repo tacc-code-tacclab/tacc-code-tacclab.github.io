@@ -1,7 +1,7 @@
 // Speex NB submode 8, 4 kbit/s. Local browser build, see speex/LICENSE-*.txt.
 const VoiceCodec = (() => {
   'use strict';
-  const RATE = 8000, SAMPLES = 160, BYTES = 10, MAX_FRAMES = 250;
+  const RATE = 8000, SAMPLES = 160, BYTES = 10, MAX_FRAMES = 6000;
   let init;
 
   // Share one WebAssembly module, but never reuse a message's predictor state.
@@ -22,8 +22,8 @@ const VoiceCodec = (() => {
   // Cache one set of windowed-sinc coefficients per fractional sample offset.
   function downsample(pcm, rate) {
     if (!(pcm instanceof Float32Array) || !Number.isInteger(rate) ||
-        rate < RATE || rate > 192000 || !pcm.length || pcm.length > rate * 5) {
-      throw new Error('Registrazione non valida. Registra fino a 5 secondi.');
+        rate < RATE || rate > 192000 || !pcm.length || pcm.length > rate * 120) {
+      throw new Error('Registrazione non valida. Registra fino a 2 minuti.');
     }
     const input = new Float32Array(pcm.length);
     const pole = Math.exp(-2 * Math.PI * 80 / rate);

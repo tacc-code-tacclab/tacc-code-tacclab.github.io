@@ -78,7 +78,7 @@ footer{text-align:center;margin-top:20px}#count{white-space:nowrap}
 <button id="voiceTab" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10v4M6 6v12M10 2v20M14 7v10M18 5v14M22 10v4"/></svg>Voce</button>
 </div>
 <div class="screen">
-<div class="line"><span>V4 · <span id="state">PRONTA</span></span><span id="meter">16 toni</span></div>
+<div class="line"><span>V4.1 · <span id="state">PRONTA</span></span><span id="meter">16 toni</span></div>
 <canvas id="graph" width="1200" height="100" aria-label="Segnale acustico"></canvas>
 <span role="status" id="status">Premi Ricevi sul primo dispositivo.</span>
 <output id="result" aria-label="Ultimo messaggio ricevuto"></output>
@@ -93,7 +93,7 @@ footer{text-align:center;margin-top:20px}#count{white-space:nowrap}
 <textarea id="msg" rows="2" maxlength="96" placeholder="Scrivi qui…">Ciao!</textarea>
 </div>
 <div id="voicePanel" hidden>
-<div class="line caption"><b>Vocale da inviare</b><div class="line"><span id="length">0,0 / 5 s</span><button hidden id="discard" aria-label="Elimina il vocale da inviare" title="Elimina il vocale da inviare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button></div></div>
+<div class="line caption"><b>Vocale da inviare</b><div class="line"><span id="length">0,0 / 2:00</span><button hidden id="discard" aria-label="Elimina il vocale da inviare" title="Elimina il vocale da inviare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button></div></div>
 <div class="tools">
 <button id="record" aria-pressed="false">Registra</button>
 <button id="preview" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3l14 9-14 9z"/></svg><span id="previewLabel">Riascolta</span></button>
@@ -110,8 +110,8 @@ footer{text-align:center;margin-top:20px}#count{white-space:nowrap}
 <footer id="textHelp">Due dispositivi a mezzo metro · Volume al 30%<br>Prima premi <b>Ricevi</b>, poi <b>Trasmetti</b> sull’altro dispositivo.</footer>
 <footer id="voiceHelp" hidden><b>Voce</b> su entrambi · Dispositivi fermi a 30 cm<br>Volume al 30% · Lascia lo schermo acceso.<br>Al termine premi <b>Ascolta</b> sul ricevitore.</footer>
 </main>
-<script src="voice.js?v=4"></script>
-<script src="codec.js?v=4"></script>
+<script src="voice.js?v=4.1"></script>
+<script src="codec.js?v=4.1"></script>
 <script>
 'use strict';
 const english=false,tr=s=>s;
@@ -130,7 +130,14 @@ $('eye').onclick=()=>{
 };
 let voice=false,draft=null,inbox=null,recording=null;
 let textInfo='',voiceInfo='';
-const time=s=>s.toFixed(1).replace('.',',')+' s';
+const time=s=>s<60?s.toFixed(1).replace('.',',')+' s':Math.floor(Math.round(s)/60)+':'+String(Math.round(s)%60).padStart(2,'0');
+let wake=null;
+async function keepAwake(id){
+ try{
+  const lock=await navigator.wakeLock?.request('screen');
+  if(id===generation)wake=lock;else await lock?.release();
+ }catch{}
+}
 const states={rx:'RICEZIONE',tx:'INVIO',record:'REGISTRO',preview:'ANTEPRIMA',play:'ASCOLTO',packing:'PREPARO'};
 function count(){
  $('state').textContent=states[mode]||'PRONTA';
@@ -153,7 +160,7 @@ function count(){
  $('count').style.color=n>96?'#ffab80':'';
  const privacy=key.value?'Cifrato':'In chiaro';
  if(voice){
-  $('length').textContent=(draft?time(draft.bytes.length/500):'0,0 s')+' / 5 s';
+  $('length').textContent=(draft?time(draft.bytes.length/500):'0,0 s')+' / 2:00';
   $('duration').textContent=draft?'Invio '+time(VoiceLink.duration(draft.bytes.length,!!key.value))+' · '+privacy:privacy;
  }else $('duration').textContent=time(2.96+1.84*(1+blocks(n+(key.value?44:0))))+' · '+privacy;
  $('tx').disabled=mode!=='tx'&&(!!mode||(voice?!draft:!n||n>96));
@@ -172,7 +179,7 @@ function selectVoice(on){
  $('voiceTab').setAttribute('aria-pressed',String(on));
  for(const k of ['textPanel','result','textHelp'])$(k).hidden=on;
  for(const k of ['voicePanel','voiceResult','voiceHelp'])$(k).hidden=!on;
- $('meter').textContent=voice?'Max 5 s':'16 toni';
+ $('meter').textContent=voice?'Max 2 min':'16 toni';
  status(voice?(draft?'Nota pronta. Premi Trasmetti.':'Premi Registra o attendi un vocale con Ricevi.'):'Premi Ricevi sul primo dispositivo.');
  redrawInfo();count();
  if(voice)VoiceCodec.load().catch(e=>{if(voice&&!mode)status(e.message)});
@@ -195,7 +202,11 @@ async function crypt(bytes,password,send){
  const base=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey']);
  const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
  const opts={name:'AES-GCM',iv};
- if(send)return new Uint8Array([...salt,...iv,...new Uint8Array(await crypto.subtle.encrypt(opts,k,bytes))]);
+ if(send){
+  const body=new Uint8Array(await crypto.subtle.encrypt(opts,k,bytes));
+  const result=new Uint8Array(28+body.length);
+  result.set(salt);result.set(iv,16);result.set(body,28);return result;
+ }
  return new Uint8Array(await crypto.subtle.decrypt(opts,k,bytes.slice(28)));
 }
 // Shortened Reed-Solomon code over GF(256), roots 1,2,4,8.
@@ -263,8 +274,9 @@ function disconnect(){
 }
 function stop(s='Pronta · Ricezione inattiva'){
  generation++;disconnect();recording=null;
+ if(wake){wake.release().catch(()=>{});wake=null}
  if(['tx','play','preview'].includes(mode))audioMode('auto');
- mode='';levels=[];draw();status(s);$('meter').textContent=voice?'Max 5 s':'16 toni';
+ mode='';levels=[];draw();status(s);$('meter').textContent=voice?'Max 2 min':'16 toni';
  if(!voice&&$('result').textContent)textInfo=$('info').textContent;
  redrawInfo();count();
 }
@@ -282,13 +294,13 @@ function meter(samples){
  draw();return peak;
 }
 function recordingFeed(rate,id){
- const rec=recording={samples:new Float32Array(5*rate),length:0,rate,id};
+ const rec=recording={samples:new Float32Array(120*rate),length:0,rate,id};
  return block=>{
   if(id!==generation||mode!=='record')return;
   const n=Math.min(block.length,rec.samples.length-rec.length);
   rec.samples.set(block.subarray(0,n),rec.length);rec.length+=n;
   meter(block);
-  $('length').textContent=time(rec.length/rate)+' / 5 s';
+  $('length').textContent=time(rec.length/rate)+' / 2:00';
   if(rec.length===rec.samples.length)finishRecording();
  }
 }
@@ -309,7 +321,15 @@ async function finishRecording(){
 function voiceReceiver(rate,id,pw){
  const active=()=>id===generation;
  const feed=VoiceLink.listen(rate,pw,
-  s=>{if(active())status(s)},
+  (s,remaining)=>{
+   if(!active())return;
+   status(s);
+   if(remaining){
+    clearTimeout(timer);
+    timer=setTimeout(()=>{if(active())stop('Invio interrotto. Riprova.')},(remaining+20)*1000);
+    $('info').textContent='Restano circa '+time(remaining);
+   }
+  },
   async (bytes,recovered)=>{
    if(!active())return;
    disconnect();
@@ -329,11 +349,13 @@ function voiceReceiver(rate,id,pw){
  };
 }
 function playVoice(id,pcm,rate,transmit){
- // Usare la frequenza nativa del dispositivo anche per la riproduzione a 8 kHz.
- const outRate=ctx.sampleRate;
+ // Per i messaggi lunghi il browser ricampiona in riproduzione, senza
+ // allocare centinaia di MB alla frequenza nativa del dispositivo.
+ const outRate=pcm.length>rate*24?rate:ctx.sampleRate;
  const buf=ctx.createBuffer(1,Math.ceil(pcm.length*outRate/rate),outRate);
  const a=buf.getChannelData(0);
- for(let i=0;i<a.length;i++){
+ if(outRate===rate)a.set(pcm);
+ else for(let i=0;i<a.length;i++){
   const at=i*rate/outRate,j=Math.floor(at),f=at-j;
   a[i]=pcm[j]*(1-f)+(pcm[j+1]||0)*f;
  }
@@ -355,8 +377,8 @@ function playVoice(id,pcm,rate,transmit){
 }
 async function start(kind){
  if(mode)return;
- $('meter').textContent=voice?'Max 5 s':'16 toni';
- const id=++generation;mode=kind;count();
+ $('meter').textContent=voice?'Max 2 min':'16 toni';
+ const id=++generation;mode=kind;count();if(voice)keepAwake(id);
  const playback=['tx','preview','play'].includes(kind);
  try{
  if(playback){
@@ -425,12 +447,12 @@ async function start(kind){
  source.connect(node);node.connect(ctx.destination);
  stream.getAudioTracks()[0].onended=()=>{if(id===generation)stop('Microfono scollegato')};
  if(kind==='record'){
-  status('Parla ora. Premi Ferma o attendi 5 secondi.');
-  $('length').textContent='0,0 s / 5 s';
-  timer=setTimeout(()=>{if(id===generation)finishRecording()},6500);
+  status('Parla ora. Premi Ferma quando hai finito.');
+  $('length').textContent='0,0 s / 2:00';
+  timer=setTimeout(()=>{if(id===generation)finishRecording()},122000);
  }else{
-  status('In ascolto · Ora invia dall’altro dispositivo');$('info').textContent='In ascolto · Max 2 min';
-  timer=setTimeout(()=>{if(id===generation)stop('Tempo scaduto · Riavvia l’ascolto')},120000);
+  status('In ascolto · Ora invia dall’altro dispositivo');$('info').textContent=voice?'Attesa inizio · 3 min':'Attesa inizio · 2 min';
+  timer=setTimeout(()=>{if(id===generation)stop('Tempo scaduto · Riavvia l’ascolto')},voice?180000:120000);
  }
  }catch(e){if(id===generation)stop(playback?'Audio non disponibile. Riapri la pagina nel browser.':'Controlla il microfono e il permesso del sito, poi riprova.')}
 }

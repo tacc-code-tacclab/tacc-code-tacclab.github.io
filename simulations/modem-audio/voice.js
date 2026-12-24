@@ -1,11 +1,15 @@
 'use strict';
-// Radiolina V4 · Brevi note vocali tra due dispositivi fermi.
+// Radiolina V4.1 · note vocali tra due dispositivi fermi.
 // Modem separato dai 16 toni degli SMS. Tutti i tempi sono in campioni a 12 kHz.
 const VoiceLink = (() => {
   const RATE=12000, LEAD=9600, GAP=960, TAIL=3360;
   const N=240, GUARD=120, STEP=N+GUARD, CARRIERS=96, ROWS=24;
   const SLOT=GAP+STEP*(ROWS+1), CHUNK=132, BITS=1152;
-  const count=n=>Math.ceil(n/CHUNK), total=n=>n+Math.ceil(n/4);
+  const count=n=>Math.ceil(n/CHUNK), groups=n=>Math.ceil(n/100);
+  // Interlaccia le colonne di più matrici per distribuire perdite consecutive.
+  // Al massimo 100 dati e 25 riserve per matrice, anche per note di 120 s.
+  const total=n=>n+groups(n)*Math.ceil(n/(4*groups(n)));
+  const width=(n,g)=>Math.ceil((n-g)/groups(n));
   const duration=(bytes,locked)=>(LEAD+SLOT*total(count(bytes+2+(locked?44:0)))+TAIL)/RATE;
   const floats=n=>new Float32Array(n);
   const bytes=n=>new Uint8Array(n);
@@ -111,9 +115,9 @@ const VoiceLink = (() => {
       }
     }
     const raw=viterbi(soft);
-    if(raw[0]!==0xd4||(raw[1]&254)!==0x10||raw[143]||crc(raw.subarray(0,143)))return null;
-    const locked=!!(raw[1]&1),len=raw[2]*256+raw[3],seq=raw[8],size=len-2-(locked?44:0);
-    if(size<10||size>2500||size%10||seq>=total(count(len)))return null;
+    if((raw[0]&252)!==0xd4||(raw[1]&254)!==0x10||raw[143]||crc(raw.subarray(0,143)))return null;
+    const locked=!!(raw[1]&1),len=raw[2]*256+raw[3],seq=((raw[0]&3)<<8)|raw[8],size=len-2-(locked?44:0);
+    if(size<10||size>60000||size%10||seq>=total(count(len)))return null;
     return {locked,len,seq,id:raw.slice(1,8).join('.'),part:raw.slice(9,141)};
   }
   // Recupero dei blocchi mancanti con una matrice di Cauchy su GF(256).
@@ -147,18 +151,38 @@ const VoiceLink = (() => {
     const out=bytes(n*CHUNK);values.forEach((v,i)=>out.set(v,i*CHUNK));
     return out.slice(0,len);
   }
+  function recoverGroups(parts,n,len){
+    const step=groups(n),payload=bytes(n*CHUNK);
+    for(let g=0;g<step;g++){
+      const subset=new Map(),w=width(n,g);
+      for(let j=g;j<n;j+=step)if(parts.has(j))subset.set((j-g)/step,parts.get(j));
+      for(let j=n+g;j<total(n);j+=step)if(parts.has(j))subset.set(w+(j-n-g)/step,parts.get(j));
+      const segment=rebuild(subset,w,w*CHUNK);
+      if(!segment)return null;
+      for(let j=0;j<w;j++)payload.set(segment.subarray(j*CHUNK,(j+1)*CHUNK),(g+j*step)*CHUNK);
+    }
+    return payload.subarray(0,len);
+  }
   async function send(voice,pw){
     prepare();
-    const check=crc(voice),plain=Uint8Array.of(...voice,check>>8,check&255);
+    if(!voice.length||voice.length>60000||voice.length%10)throw new RangeError();
+    const check=crc(voice),plain=bytes(voice.length+2);
+    plain.set(voice);plain.set([check>>8,check&255],voice.length);
     const payload=pw?await crypt(plain,pw,true):plain;
     const len=payload.length,n=count(len),packets=total(n),nonce=crypto.getRandomValues(bytes(4));
     const samples=floats(LEAD+SLOT*packets+TAIL);
     putMark(samples,BEGIN,up);putMark(samples,BEGIN+GAP,up);
     for(let i=0;i<packets;i++){
       const raw=bytes(144),block=raw.subarray(9,141);
-      raw.set([0xd4,pw?0x11:0x10,len>>8,len&255,...nonce,i]);
+      raw.set([0xd4|(i>>8),pw?0x11:0x10,len>>8,len&255,...nonce,i]);
       if(i<n)block.set(payload.subarray(i*CHUNK,(i+1)*CHUNK));
-      else row(i,n).forEach((scale,j)=>addScaled(block,payload.subarray(j*CHUNK,(j+1)*CHUNK),scale));
+      else {
+        const step=groups(n),g=(i-n)%step,w=width(n,g);
+        row(w+Math.floor((i-n)/step),w).forEach((scale,j)=>{
+          const at=(g+j*step)*CHUNK;
+          addScaled(block,payload.subarray(at,at+CHUNK),scale);
+        });
+      }
       const c=crc(raw.subarray(0,141));raw[141]=c>>8;raw[142]=c&255;
       modulate(samples,LEAD+i*SLOT,raw);
     }
@@ -177,7 +201,7 @@ const VoiceLink = (() => {
     async function finish(){
       closed=true;
       const {parts,n,len,locked}=active;
-      const data=rebuild(parts,n,len);
+      const data=recoverGroups(parts,n,len);
       if(!data){fail('Troppi blocchi persi. Avvicina i dispositivi e riprova.');return}
       let plain=data;
       if(locked){
@@ -199,7 +223,7 @@ const VoiceLink = (() => {
       }
       active.parts.set(seq,part);
       expected=at+(total(n)-seq)*SLOT;
-      notify('Blocco '+(seq+1)+' di '+total(n)+' · '+active.parts.size+' validi');
+      notify('Blocco '+(seq+1)+' di '+total(n)+' · '+active.parts.size+' validi', (total(n)-seq)*SLOT/RATE);
     }
     // Correlazione normalizzata. Si sceglie il picco più forte tra gli echi
     // iniziali. Il numero di blocchi consente di chiudere anche senza coda.
