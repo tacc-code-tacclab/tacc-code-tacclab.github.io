@@ -70,7 +70,7 @@
           panel.hidden=!show;
           document.getElementById('modem-help').hidden=show;
           if(!show){frame.removeAttribute('src');return}
-          const url='modem-audio/index.html?lang='+(en?'en':'it');
+          const url='modem-audio/index.html?v=2&lang='+(en?'en':'it');
           frame.src=url;
           const link=document.getElementById('separate');
           link.href=url;link.textContent=en?'Open full page':'Apri a pagina intera';

@@ -23,11 +23,11 @@ textarea,output{display:block;width:100%;height:112px;resize:none;margin:10px 0 
 <main>
 <nav><a href="../" target="_top">← Simulazioni</a><span>Cristian Taccioli</span><a id="language" lang="en" href="?lang=en">English</a></nav>
 <h1>Modem acustico</h1>
-<p>Apri questa pagina su entrambi i PC. Mettili a circa mezzo metro, con le cuffie scollegate e il volume al 30%.</p>
+<p>Apri questa pagina su entrambi i PC. Mettili a circa mezzo metro, con le cuffie scollegate e il volume al 30%. Verifica che entrambi mostrino v2.</p>
 <section class="scope">
 <div class="row"><span id="status" role="status">Pronto · Microfono spento</span><button hidden id="stop">Interrompi</button></div>
 <canvas id="graph" width="1200" height="100" aria-label="Intensità dei 16 toni"></canvas>
-<div class="row"><span>800 Hz</span><span id="meter">16 toni · 100 bit/s</span><span>3050 Hz</span></div>
+<div class="row"><span>900 Hz</span><span id="meter">v2 · 16 toni</span><span>2400 Hz</span></div>
 </section>
 <section class="key">
 <div class="row"><label for="key"><strong>Password facoltativa</strong><br><small>Per cifrare, scrivi la stessa frase segreta su entrambi i PC.</small></label>
@@ -47,9 +47,9 @@ textarea,output{display:block;width:100%;height:112px;resize:none;margin:10px 0 
 </section></div>
 <p>Per rispondere, premi <strong>Interrompi</strong> sul PC in ascolto e inverti i ruoli. Ogni PC può ricevere o trasmettere, a turno.</p>
 <details><summary>Come funziona e cosa fare se non arriva il testo</summary>
-<p>Il browser associa ogni gruppo di 4 bit a uno di 16 toni. Il ricevitore cerca una sequenza iniziale, misura i toni e controlla i dati con un CRC. Se il controllo fallisce, riprova più vicino, evita rumori e disattiva la soppressione del rumore del microfono. Tieni la pagina in primo piano e controlla l’ingresso audio del browser.</p>
+<p>Il browser associa ogni gruppo di 4 bit a uno di 16 toni. Il ricevitore cerca una sequenza iniziale, misura i toni e controlla i dati con un CRC. Se il controllo fallisce, riprova più vicino, evita rumori e disattiva la soppressione del rumore del microfono. Se le barre si muovono ma manca “Inizio riconosciuto”, controlla di avere la versione v2 su entrambi i PC. Tieni la pagina in primo piano e controlla l’ingresso audio del browser.</p>
 <p>Senza password chiunque senta i toni può recuperare il testo. Con una frase lunga e unica il browser usa PBKDF2-SHA256 (600.000 iterazioni) e AES-GCM a 256 bit. La lunghezza resta osservabile. Con password impostata vengono accettati solo messaggi cifrati. Prototipo didattico, senza verifica dell’identità o protezione dalle ritrasmissioni.</p>
-<p>Formato sperimentale v1 per due copie di questa pagina, incompatibile con i WAV di ModemAudio.py. La prova avviene nella stanza. La pagina non comanda radio e non invia audio, testo o password al server. Il microfono si spegne dopo due minuti o quando interrompi l’ascolto.</p></details>
+<p>Formato sperimentale v2 per due copie di questa pagina, incompatibile con i WAV di ModemAudio.py. La prova avviene nella stanza. La pagina non comanda radio e non invia audio, testo o password al server. Il microfono si spegne dopo due minuti o quando interrompi l’ascolto.</p></details>
 <footer>Elaborazione locale · Nessuna registrazione audio · L’invio termina senza conferma dal secondo PC.</footer>
 </main>
 <script>
@@ -60,12 +60,12 @@ const translations={
  "Cristian Taccioli": "Cristian Taccioli",
  "English": "Italiano",
  "Modem acustico": "Acoustic modem",
- "Apri questa pagina su entrambi i PC. Mettili a circa mezzo metro, con le cuffie scollegate e il volume al 30%.": "Open this page on both computers. Place them about 50 cm apart, unplug headphones and set the volume to 30%.",
+ "Apri questa pagina su entrambi i PC. Mettili a circa mezzo metro, con le cuffie scollegate e il volume al 30%. Verifica che entrambi mostrino v2.": "Open this page on both computers. Place them about 50 cm apart, unplug headphones and set the volume to 30%. Check that both show v2.",
  "Pronto · Microfono spento": "Ready · Microphone off",
  "Interrompi": "Stop",
- "800 Hz": "800 Hz",
- "16 toni · 100 bit/s": "16 tones · 100 bit/s",
- "3050 Hz": "3050 Hz",
+ "900 Hz": "900 Hz",
+ "v2 · 16 toni": "v2 · 16 tones",
+ "2400 Hz": "2400 Hz",
  "Password facoltativa": "Optional password",
  "Per cifrare, scrivi la stessa frase segreta su entrambi i PC.": "For encryption, enter the same secret phrase on both computers.",
  "01 / RX · MICROFONO": "01 / RX · MICROPHONE",
@@ -82,9 +82,9 @@ const translations={
  "Per rispondere, premi ": "To reply, press ",
  " sul PC in ascolto e inverti i ruoli. Ogni PC può ricevere o trasmettere, a turno.": " on the listening computer and swap roles. Each computer can take turns receiving and transmitting.",
  "Come funziona e cosa fare se non arriva il testo": "How it works and what to try if the text does not arrive",
- "Il browser associa ogni gruppo di 4 bit a uno di 16 toni. Il ricevitore cerca una sequenza iniziale, misura i toni e controlla i dati con un CRC. Se il controllo fallisce, riprova più vicino, evita rumori e disattiva la soppressione del rumore del microfono. Tieni la pagina in primo piano e controlla l’ingresso audio del browser.": "The browser maps each group of four bits to one of 16 tones. The receiver listens for a starting sequence, measures the tones and checks the data using a CRC. If the check fails, move closer, reduce background noise and disable microphone noise suppression. Keep this tab in the foreground and check the browser’s audio input.",
+ "Il browser associa ogni gruppo di 4 bit a uno di 16 toni. Il ricevitore cerca una sequenza iniziale, misura i toni e controlla i dati con un CRC. Se il controllo fallisce, riprova più vicino, evita rumori e disattiva la soppressione del rumore del microfono. Se le barre si muovono ma manca “Inizio riconosciuto”, controlla di avere la versione v2 su entrambi i PC. Tieni la pagina in primo piano e controlla l’ingresso audio del browser.": "The browser maps each group of four bits to one of 16 tones. The receiver listens for a starting sequence, measures the tones and checks the data using a CRC. If the check fails, move closer, reduce background noise and disable microphone noise suppression. If the bars move without “Start detected”, check that both computers use v2. Keep this tab in the foreground and check the browser’s audio input.",
  "Senza password chiunque senta i toni può recuperare il testo. Con una frase lunga e unica il browser usa PBKDF2-SHA256 (600.000 iterazioni) e AES-GCM a 256 bit. La lunghezza resta osservabile. Con password impostata vengono accettati solo messaggi cifrati. Prototipo didattico, senza verifica dell’identità o protezione dalle ritrasmissioni.": "Without a password, anyone who hears the tones can recover the text. Use a long, unique passphrase for PBKDF2-SHA256 (600,000 iterations) and AES-256-GCM. Message length remains observable. With a password set, only encrypted messages are accepted. This educational prototype does not verify identities or prevent replay.",
- "Formato sperimentale v1 per due copie di questa pagina, incompatibile con i WAV di ModemAudio.py. La prova avviene nella stanza. La pagina non comanda radio e non invia audio, testo o password al server. Il microfono si spegne dopo due minuti o quando interrompi l’ascolto.": "Experimental format v1 for two copies of this page. Incompatible with ModemAudio.py WAV files. Sound travels across the room. The page does not control radios or upload audio, text or passwords. The microphone stops after two minutes or when you press Stop.",
+ "Formato sperimentale v2 per due copie di questa pagina, incompatibile con i WAV di ModemAudio.py. La prova avviene nella stanza. La pagina non comanda radio e non invia audio, testo o password al server. Il microfono si spegne dopo due minuti o quando interrompi l’ascolto.": "Experimental format v2 for two copies of this page. Incompatible with ModemAudio.py WAV files. Sound travels across the room. The page does not control radios or upload audio, text or passwords. The microphone stops after two minutes or when you press Stop.",
  "Elaborazione locale · Nessuna registrazione audio · L’invio termina senza conferma dal secondo PC.": "Local processing · No audio recording · Check the other computer for delivery.",
  "In attesa di un messaggio…": "Waiting for a message…",
  "Intensità dei 16 toni": "Level of each of the 16 tones",
@@ -104,7 +104,7 @@ const translations={
  "Tempo scaduto · Riavvia l’ascolto": "Time is up · Start receiving again",
  "Audio non disponibile. Prova con Chrome o Edge.": "Audio unavailable. Try Chrome or Edge.",
  "Controlla il microfono e il permesso del sito, poi riprova.": "Check your microphone and site permission, then retry.",
- "Messaggio cifrato · Interrompi, inserisci la password e riprova": "Encrypted message · Stop, enter the password and retry",
+ "Messaggio cifrato · Inserisci la password e ripeti la prova": "Encrypted message · Enter the password and resend",
  "Messaggio in chiaro ignorato · Password attiva": "Plain text ignored · A password is set",
  "Decifrato": "Decrypted",
  "Messaggio ricevuto · Ancora in ascolto": "Message received · Still listening",
@@ -130,13 +130,14 @@ if(window!==window.top){
  new ResizeObserver(()=>parent.postMessage({modemHeight:document.querySelector('main').offsetHeight},location.origin)).observe(document.querySelector('main'));
 }
 const $=id=>document.getElementById(id), enc=new TextEncoder(), msg=$('msg'), key=$('key');
-const sync=[0,15,0,15,0,15,3,11,6,9,1,13,4,10,7,2], hz=i=>800+150*i;
+const sync=[1,12,4,9,2,13,7,3,11,6], hz=i=>900+100*i;
+let workletReady=false;
 let ctx, stream, source, node, timer, mode='', generation=0, levels=[], last=0;
 function status(s){$('status').textContent=tr(s)}
 function count(){
  const n=enc.encode(msg.value).length;
  $('count').textContent=n+' / 96 byte'+(english?'s':'');
- $('duration').textContent=(.8+.08*(4+n+(key.value?44:0))).toFixed(1)+' s · '+(tr(key.value?'Cifrato':'In chiaro'));
+ $('duration').textContent=(.48+1.84*blocks(n+(key.value?44:0))).toFixed(1)+' s · '+(tr(key.value?'Cifrato':'In chiaro'));
  $('tx').disabled=!!mode||!n||n>96;
 }
 msg.oninput=key.oninput=count; count();
@@ -155,11 +156,46 @@ async function crypt(bytes,password,send){
  if(send)return new Uint8Array([...salt,...iv,...new Uint8Array(await crypto.subtle.encrypt(opts,k,bytes))]);
  return new Uint8Array(await crypto.subtle.decrypt(opts,k,bytes.slice(28)));
 }
+// Shortened Reed-Solomon code over GF(256), roots 1,2,4,8.
+// Four parity bytes correct up to two damaged bytes in each block.
+function mul(a,b){
+ let out=0;
+ while(b){if(b&1)out^=a;b>>=1;a<<=1;if(a&256)a^=0x11d}
+ return out
+}
+const powers=[1];for(let i=1;i<255;i++)powers.push(mul(powers[i-1],2));
+const inv=powers.map((_,x)=>x?powers[(255-powers.indexOf(x))%255]:0);inv[255]=powers[255-powers.indexOf(255)];
+function protect(block){
+ const a=block.concat([0,0,0,0]);
+ for(let i=0;i<block.length;i++){
+  const x=a[i];a[i+1]^=mul(x,15);a[i+2]^=mul(x,54);a[i+3]^=mul(x,120);a[i+4]^=mul(x,64);
+ }
+ return block.concat(a.slice(-4))
+}
+function repair(block){
+ const s=[1,2,4,8].map(x=>block.reduce((a,b)=>mul(a,x)^b,0));
+ if(s.every(x=>!x))return block;
+ for(let i=0;i<18;i++)for(let j=i+1;j<18;j++){
+  const a=powers[17-i],b=powers[17-j];
+  const u=mul(s[1]^mul(b,s[0]),inv[a^b]),v=u^s[0];
+  const p=mul(u,mul(a,a)),q=mul(v,mul(b,b));
+  if((p^q)!==s[2]||(mul(p,a)^mul(q,b))!==s[3])continue;
+  block[i]^=u;block[j]^=v;return block
+ }
+ return null
+}
+function blocks(n){return Math.ceil((n+2)/12)}
 async function frame(text,pw){
  let bytes=enc.encode(text);
  if(pw)bytes=await crypt(bytes,pw,true);
- const data=[pw?1:0,bytes.length,...bytes], c=crc(data);
- return sync.concat([...data,c>>8,c&255].flatMap(v=>[v>>4,v&15]));
+ const size=bytes.length, flag=pw?1:0,c=crc([flag,size,...bytes]);
+ const data=[...bytes,c>>8,c&255], tones=[4,9,4,9,4,9,4,9];
+ for(let i=0;i<blocks(size);i++){
+  const chunk=data.slice(i*12,i*12+12);while(chunk.length<12)chunk.push(0);
+  const code=protect([size,flag*128+i,...chunk]);
+  tones.push(...sync,...code.flatMap((v,k)=>[(v>>4)^(k*7&15),(v&15)^((k*11+3)&15)]))
+ }
+ return tones;
 }
 function draw(){
  const g=$('graph').getContext('2d');g.clearRect(0,0,1200,100);
@@ -172,7 +208,7 @@ function draw(){
 draw();
 function stop(s='Pronto · Microfono spento'){
  generation++;clearTimeout(timer);
- if(node){node.onaudioprocess=null;node.disconnect()}
+ if(node){if(node.port)node.port.close();node.onaudioprocess=null;node.disconnect()}
  if(source){source.onended=null;if(source.stop)try{source.stop()}catch{}source.disconnect()}
  stream?.getTracks().forEach(t=>t.stop());node=source=stream=null;
  mode='';levels=[];draw();status(s);$('stop').hidden=true;$('rx').disabled=msg.disabled=key.disabled=false;
@@ -181,6 +217,7 @@ function stop(s='Pronto · Microfono spento'){
 }
 $('stop').onclick=()=>stop(); window.addEventListener('pagehide',()=>stop());
 async function start(kind){
+ $('meter').textContent=english?'v2 · 16 tones':'v2 · 16 toni';
  const id=++generation;mode=kind;$('stop').hidden=false;$('rx').disabled=key.disabled=msg.disabled=true;count();
  try{
  ctx??=new AudioContext();await ctx.resume();if(id!==generation)return;
@@ -191,7 +228,7 @@ async function start(kind){
   const buf=ctx.createBuffer(1,Math.ceil(rate*(tones.length*.04+.16)),rate), a=buf.getChannelData(0);
   tones.forEach((v,j)=>{
    const from=Math.round(rate*(.08+j*.04)),end=Math.round(rate*(.12+j*.04));
-   for(let i=from;i<end;i++)a[i]=.32*Math.sin(2*Math.PI*hz(v)*(i-from)/rate)*Math.min(1,(i-from)/(.003*rate),(end-i)/(.003*rate));
+   for(let i=from;i<end;i++)a[i]=.32*Math.sin(2*Math.PI*hz(v)*(i-from)/rate)*Math.min(1,(i-from)/(.004*rate),(end-i)/(.004*rate));
   });
   source=ctx.createBufferSource();source.buffer=buf;source.connect(ctx.destination);
   source.onended=()=>{if(id===generation)stop('Suono terminato · Controlla l’altro PC')};
@@ -206,9 +243,27 @@ async function start(kind){
  const mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
  if(id!==generation){mic.getTracks().forEach(t=>t.stop());return}
  stream=mic;source=ctx.createMediaStreamSource(stream);
+ $('result').textContent='';
  const feed=receiver(rate,id,key.value);
+ if(ctx.audioWorklet){
+  try{
+   if(!workletReady){
+    const url=URL.createObjectURL(new Blob([`class Capture extends AudioWorkletProcessor{
+     constructor(){super();this.buf=new Float32Array(2048);this.i=0}
+     process(ins){const ch=ins[0]?.[0];if(ch)for(const x of ch){
+      this.buf[this.i++]=x;if(this.i===2048){this.port.postMessage(this.buf);this.i=0}
+     }return true}
+    }registerProcessor('modem-capture',Capture)`],{type:'text/javascript'}));
+    try{await ctx.audioWorklet.addModule(url);workletReady=true}finally{URL.revokeObjectURL(url)}
+   }
+   if(id!==generation)return;
+   node=new AudioWorkletNode(ctx,'modem-capture');node.port.onmessage=e=>feed(e.data)
+  }catch{if(id!==generation)return;node=null}
+ }
+ if(!node){
  node=ctx.createScriptProcessor(2048,1,1);
  node.onaudioprocess=e=>{if(id===generation)feed(e.inputBuffer.getChannelData(0))};
+ }
  source.connect(node);node.connect(ctx.destination);
  stream.getAudioTracks()[0].onended=()=>{if(id===generation)stop('Microfono scollegato')};
  status('In ascolto · Ora invia dall’altro PC');$('info').textContent=tr('Ascolto attivo per 2 minuti');
@@ -216,23 +271,45 @@ async function start(kind){
  }catch(e){if(id===generation)stop(kind==='tx'?'Audio non disponibile. Prova con Chrome o Edge.':'Controlla il microfono e il permesso del sito, poi riprova.')}
 }
 $('rx').onclick=()=>start('rx');$('tx').onclick=()=>start('tx');
-// Eight timing phases. Analyse the last 2/3 of each tone to limit echoes.
 function receiver(rate,id,pw){
- const n=Math.round(rate*2/75), ring=new Float32Array(n);
+ const n=Math.round(rate*.020), ring=new Float32Array(n);
  const coeff=Array.from({length:16},(_,i)=>2*Math.cos(2*Math.PI*hz(i)/rate));
  const phases=Array.from({length:8},()=>({history:[],data:null}));
- let samples=0,tick=1,hold=0,deadline=0;
+ let activity=0,samples=0,tick=1,hold=0,deadline=0,packet=null,end=0,peakIn=0;
+ const say=(it,en)=>status(english?en:it);
+ function fail(){
+  packet=null;deadline=0;end=0;
+  say('Blocco perso · Ripeti il messaggio a volume moderato','Block lost · Resend at moderate volume');
+ }
  async function deliver(data){
   const encrypted=data[0]===1;
-  if(encrypted!==!!pw){status(encrypted?'Messaggio cifrato · Interrompi, inserisci la password e riprova':'Messaggio in chiaro ignorato · Password attiva');return}
+  if(encrypted!==!!pw){
+   stop(encrypted?tr('Messaggio cifrato · Inserisci la password e ripeti la prova'):tr('Messaggio in chiaro ignorato · Password attiva'));return
+  }
   try{
    let bytes=Uint8Array.from(data.slice(2,-2));
-   if(encrypted)bytes=await crypt(bytes,pw,false);
+   if(encrypted){say('Segnale completo · Decifrazione…','Signal complete · Decrypting…');bytes=await crypt(bytes,pw,false)}
    if(id!==generation)return;
    $('result').textContent=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
    $('info').textContent=tr(encrypted?'Decifrato':'In chiaro')+' · '+new Date().toLocaleTimeString(english?'en-GB':'it-IT');
-   status('Messaggio ricevuto · Ancora in ascolto');
-  }catch{if(id===generation)status('Decifratura fallita · Controlla la password e riprova')}
+   stop(english?'Message received · Microphone off':'Messaggio ricevuto · Microfono spento');
+  }catch{if(id===generation)stop('Decifratura fallita · Controlla la password e riprova')}
+ }
+ function accept(code){
+  const size=code[0],flag=code[1]>>7,index=code[1]&127,total=blocks(size);
+  if(size<1+44*flag||size>96+44*flag||index>=total)return;
+  hold=tick+9;deadline=0;phases.forEach(x=>{x.data=null;x.history=[]});
+  if(!index)packet={size,flag,next:0,data:[]};
+  if(!packet||index!==packet.next||size!==packet.size||flag!==packet.flag){fail();return}
+  packet.data.push(...code.slice(2,14));packet.next++;
+  if(packet.next<total){
+   end=tick+440;
+   say('Ricezione · Blocco '+packet.next+' di '+total,'Receiving · Block '+packet.next+' of '+total);return
+  }
+  const bytes=[flag,size,...packet.data.slice(0,size+2)];
+  packet=null;end=0;
+  if(crc(bytes)!==0){fail();return}
+  hold=Infinity;deliver(bytes);
  }
  function read(){
   const p=phases[tick%8], v=coeff.map(c=>{
@@ -240,27 +317,34 @@ function receiver(rate,id,pw){
    for(let i=0;i<n;i++){const y=ring[j]+c*a-b;b=a;a=y;if(++j===n)j=0}
    return Math.sqrt(Math.max(0,a*a+b*b-c*a*b))*2/n;
   });
-  const peak=Math.max(...v), tone=peak>.00015?v.indexOf(peak):-1;
-  if(performance.now()-last>55){last=performance.now();levels=v.map(x=>x*5);draw()}
-  if(deadline&&tick>deadline){deadline=0;status('Segnale incompleto · Avvicina i PC e invia di nuovo')}
+  const peak=Math.max(...v), tone=v.indexOf(peak);
+  if(performance.now()-last>70){
+   last=performance.now();levels=v.map(x=>x*5);draw();
+   $('meter').textContent=peakIn>.94?(english?'Too loud · Lower volume':'Troppo forte · Abbassa il volume'):
+    (peakIn<.0001?(english?'Quiet':'Silenzio'):Math.round(20*Math.log10(peakIn))+' dBFS');
+   peakIn=0
+  }
+  if((deadline&&tick>deadline)||(end&&tick>end))fail();
   if(tick<hold)return;
-  p.history.push(tone);if(p.history.length>sync.length)p.history.shift();
-  if(p.history.length===sync.length&&sync.every((x,i)=>i<4||x===p.history[i])){
-   p.data=[];deadline=tick+8*292;status('Segnale rilevato · Ricezione…');return;
+  if(!packet&&!deadline&&peak>.001&&++activity===270)say("Audio presente · Inizio non riconosciuto, verifica v2","Audio present · Start not detected, check v2");
+  p.history.push(peak>.00006?tone:-1);if(p.history.length>sync.length)p.history.shift();
+  if(p.history.length===sync.length&&sync.reduce((n,x,i)=>n+(x===p.history[i]),0)>=8){
+   p.data=[];deadline=tick+304;
+   if(!packet) say('Inizio riconosciuto · Ricevo il primo blocco','Start detected · Receiving first block');
+   return;
   }
   if(!p.data)return;
-  if(tone<0){p.data=null;if(!phases.some(x=>x.data))deadline=tick+8;return}
-  const a=p.data;a.push(tone);
-  if(a.length<4||a.length%2)return;
-  const len=16*a[2]+a[3];
-  if(a[0]||a[1]>1||len<1||len>140){p.data=null;return}
-  if(a.length!==2*(len+4))return;
-  const bytes=[];for(let i=0;i<a.length;i+=2)bytes.push(a[i]*16+a[i+1]);
+  p.data.push(tone);
+  if(p.data.length<36)return;
+  const bytes=[];
+  for(let k=0;k<18;k++)bytes.push(((p.data[2*k]^(k*7&15))<<4)|(p.data[2*k+1]^((k*11+3)&15)));
   p.data=null;
-  if(crc(bytes)!==0){if(!phases.some(x=>x.data))deadline=tick+8;return}
-  hold=tick+10;deadline=0;phases.forEach(x=>{x.data=null;x.history=[]});deliver(bytes);
+  const code=repair(bytes);if(code)accept(code)
  }
- return block=>{for(const x of block){ring[samples%n]=x;samples++;if(samples>=Math.round(tick*rate/200)){read();tick++}}}
+ return block=>{if(id!==generation)return;for(const x of block){
+  peakIn=Math.max(peakIn,Math.abs(x));ring[samples%n]=x;samples++;
+  if(samples>=Math.round(tick*rate/200)){read();tick++}
+ }}
 }
 </script>
 </html>
