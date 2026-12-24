@@ -1,5 +1,5 @@
 'use strict';
-// Radiolina V4.1 · note vocali tra due dispositivi fermi.
+// Radiolina V4.2 · note vocali tra due dispositivi fermi.
 // Modem separato dai 16 toni degli SMS. Tutti i tempi sono in campioni a 12 kHz.
 const VoiceLink = (() => {
   const RATE=12000, LEAD=9600, GAP=960, TAIL=3360;
@@ -190,6 +190,14 @@ const VoiceLink = (() => {
     putMark(samples,end,down);putMark(samples,end+GAP,down);
     return samples;
   }
+  async function unlock(data,pw){
+    if(!pw)throw new Error('Vocale cifrato. Inserisci la password e premi Sblocca.');
+    let plain;
+    try{plain=await crypt(data,pw,false)}
+    catch{throw new Error('Password errata o dati danneggiati. Riprova con Sblocca.')}
+    if(crc(plain)!==0)throw new Error('Vocale danneggiato. Ripeti l’invio.');
+    return plain.slice(0,-2);
+  }
   // Una finestra scorrevole di pochi secondi. Nessun caricamento del microfono
   // sulla rete. Ogni blocco ha il proprio marcatore e può riavviare la sincronia.
   function listen(rate,pw,notify,done,error){
@@ -203,27 +211,31 @@ const VoiceLink = (() => {
       const {parts,n,len,locked}=active;
       const data=recoverGroups(parts,n,len);
       if(!data){fail('Troppi blocchi persi. Avvicina i dispositivi e riprova.');return}
-      let plain=data;
-      if(locked){
-        notify('Decifrazione…');
-        try{plain=await crypt(data,pw,false)}
-        catch{fail('Decifrazione fallita. Verifica la password.');return}
-      }
-      if(crc(plain)!==0){fail('Nota incompleta. Ripeti l’invio.');return}
       let recovered=0;for(let i=0;i<n;i++)if(!parts.has(i))recovered++;
-      done(plain.slice(0,-2),recovered);
+      // Solo un messaggio completo può chiedere una password. In caso di
+      // errore restituiamo il contenuto ancora cifrato per un nuovo tentativo.
+      if(locked){
+        if(pw)notify('Decifrazione…');
+        let payload;
+        try{payload=await unlock(data,pw)}
+        catch(e){error(e.message,{data,recovered});return}
+        done(payload,recovered);
+        return;
+      }
+      if(pw){fail('Vocale in chiaro ignorato. Disattiva Cifra e ripeti.');return}
+      if(crc(data)!==0){fail('Nota incompleta. Ripeti l’invio.');return}
+      done(data.slice(0,-2),recovered);
     }
     function accept(packet,at){
       const {id,len,locked,seq,part}=packet,n=count(len);
-      if(locked!==!!pw){
-        fail(locked?'Nota cifrata. Inserisci la password e riprova.':'Nota in chiaro ignorata. Password attiva.');return
-      }
+      // Un blocco isolato di un altro messaggio non azzera una ricezione avviata.
+      if(active&&active.id!==id&&active.parts.size>=2&&seq!==0)return;
       if(!active||active.id!==id){
         active={id,n,len,locked,parts:new Map()};
       }
       active.parts.set(seq,part);
       expected=at+(total(n)-seq)*SLOT;
-      notify('Blocco '+(seq+1)+' di '+total(n)+' · '+active.parts.size+' validi', (total(n)-seq)*SLOT/RATE);
+      notify('Blocco '+(seq+1)+' di '+total(n)+' · '+active.parts.size+' validi', (total(n)-seq)*SLOT/RATE,locked);
     }
     // Correlazione normalizzata. Si sceglie il picco più forte tra gli echi
     // iniziali. Il numero di blocchi consente di chiudere anche senza coda.
@@ -281,5 +293,5 @@ const VoiceLink = (() => {
       }
     }
   }
-  return {send,listen,duration,rate:RATE};
+  return {send,listen,unlock,duration,rate:RATE};
 })();

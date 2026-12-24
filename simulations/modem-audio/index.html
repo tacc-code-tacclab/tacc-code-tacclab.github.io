@@ -63,6 +63,14 @@ footer{text-align:center;margin-top:20px}#count{white-space:nowrap}
 #info{font-size:12px}
 #duration{text-align:right}
 #hint{display:block}
+#cipherLabel{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:42px}
+#cipher{margin:0;width:21px;height:21px;padding:0;accent-color:#69deb6;box-shadow:none}
+#unlock,#resumeMic{background:#aafada;color:#142e26;padding:9px 14px;min-height:42px}
+#resumeMic{border:1px solid #264c4066}
+#rxHealth{font-size:13px;font-weight:600;line-height:1.35}
+#keyActions{display:flex;align-items:center;gap:6px;margin:4px 0}
+#keyActions .field{flex:1;min-width:0;margin:0}
+#keyActions input{min-width:0}
 @media(max-width:365px){.shell{padding-inline:10px}.screen{padding-inline:8px}.controls,.tools{gap:4px}.tools button,.controls button{font-size:14px;gap:4px}.switch{margin-bottom:5px}}
 @media(max-height:870px){article{margin-top:50px}.antenna{height:46px}header{margin-bottom:8px}.controls{margin-top:12px}.caption{margin-top:8px}}
 @media(max-height:780px){article{margin-top:46px}.antenna{height:43px}.shell{padding-block:12px 16px}header,.caption{margin-block:5px}.controls{margin-top:10px}.controls button{min-height:52px}}
@@ -78,11 +86,13 @@ footer{text-align:center;margin-top:20px}#count{white-space:nowrap}
 <button id="voiceTab" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10v4M6 6v12M10 2v20M14 7v10M18 5v14M22 10v4"/></svg>Voce</button>
 </div>
 <div class="screen">
-<div class="line"><span>V4.1 · <span id="state">PRONTA</span></span><span id="meter">16 toni</span></div>
+<div class="line"><span>V4.2 · <span id="state">PRONTA</span></span><span id="meter">16 toni</span></div>
 <canvas id="graph" width="1200" height="100" aria-label="Segnale acustico"></canvas>
 <span role="status" id="status">Premi Ricevi sul primo dispositivo.</span>
 <output id="result" aria-label="Ultimo messaggio ricevuto"></output>
 <div id="voiceResult" hidden>
+<div id="rxHealth" hidden></div>
+<button id="resumeMic" hidden>Riprendi microfono</button>
 <small id="emptyVoice">Nessun vocale ricevuto</small>
 <button id="listen" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3l14 9-14 9z"/></svg><span id="listenLabel">Ascolta il vocale</span></button>
 </div>
@@ -99,9 +109,12 @@ footer{text-align:center;margin-top:20px}#count{white-space:nowrap}
 <button id="preview" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3l14 9-14 9z"/></svg><span id="previewLabel">Riascolta</span></button>
 </div>
 </div>
-<div class="line caption"><label for="key">Password</label><small id="duration"></small></div>
-<div class="field"><input id="key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Facoltativa" aria-describedby="hint">
+<div class="line caption"><label for="key" id="smsLabel">Password</label><label id="cipherLabel" hidden><input type="checkbox" autocomplete="off" id="cipher">Cifra</label><small id="duration"></small></div>
+<div id="keyActions"><div class="field">
+<input id="voiceKey" hidden disabled type="password" aria-label="Password del vocale" placeholder="Password" autocomplete="off" spellcheck="false" autocapitalize="off">
+<input id="key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Facoltativa" aria-describedby="hint">
 <button id="eye" aria-label="Mostra password" aria-pressed="false" title="Mostra password"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg></button></div>
+<button id="unlock" hidden>Sblocca</button></div>
 <small id="hint">Per cifrare, usa la stessa password sui due dispositivi.</small>
 <div class="controls">
 <button id="rx" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0014 0v-2M12 19v3M9 22h6"/></svg><span id="rxlabel">Ricevi</span></button>
@@ -110,7 +123,7 @@ footer{text-align:center;margin-top:20px}#count{white-space:nowrap}
 <footer id="textHelp">Due dispositivi a mezzo metro · Volume al 30%<br>Prima premi <b>Ricevi</b>, poi <b>Trasmetti</b> sull’altro dispositivo.</footer>
 <footer id="voiceHelp" hidden><b>Voce</b> su entrambi · Dispositivi fermi a 30 cm<br>Volume al 30% · Lascia lo schermo acceso.<br>Al termine premi <b>Ascolta</b> sul ricevitore.</footer>
 </main>
-<script src="voice.js?v=4.1"></script>
+<script src="voice.js?v=4.2"></script>
 <script src="codec.js?v=4.1"></script>
 <script>
 'use strict';
@@ -121,14 +134,18 @@ const sync=[1,12,4,9,2,13,7,3,11,6], hz=i=>900+100*i;
 let workletReady=false;
 let ctx, stream, source, node, timer, mode='', generation=0, levels=[], last=0;
 function status(s){$('status').textContent=tr(s)}
-$('eye').onclick=()=>{
- const visible=key.type==='password';
- key.type=visible?'text':'password';
+function revealPassword(visible){
+ (voice?voiceKey:key).type=visible?'text':'password';
  $('eye').setAttribute('aria-pressed',String(visible));
  $('eye').title=visible?'Nascondi password':'Mostra password';
  $('eye').setAttribute('aria-label',$('eye').title);
-};
-let voice=false,draft=null,inbox=null,recording=null;
+}
+$('eye').onclick=()=>revealPassword((voice?voiceKey:key).type==='password');
+let voice=false,draft=null,inbox=null,recording=null,pending=null;
+const voiceKey=$('voiceKey'),cipher=$('cipher');
+cipher.checked=false;
+// Un campo compilato dal browser non deve attivare la cifratura.
+function voicePassword(){return cipher.checked?voiceKey.value:''}
 let textInfo='',voiceInfo='';
 const time=s=>s<60?s.toFixed(1).replace('.',',')+' s':Math.floor(Math.round(s)/60)+':'+String(Math.round(s)%60).padStart(2,'0');
 let wake=null;
@@ -138,7 +155,7 @@ async function keepAwake(id){
   if(id===generation)wake=lock;else await lock?.release();
  }catch{}
 }
-const states={rx:'RICEZIONE',tx:'INVIO',record:'REGISTRO',preview:'ANTEPRIMA',play:'ASCOLTO',packing:'PREPARO'};
+const states={rx:'RICEZIONE',tx:'INVIO',record:'REGISTRO',preview:'ANTEPRIMA',play:'ASCOLTO',packing:'PREPARO',unlock:'DECIFRO'};
 function count(){
  $('state').textContent=states[mode]||'PRONTA';
  $('led').dataset.mode=mode;
@@ -146,24 +163,42 @@ function count(){
  $('txlabel').textContent=mode==='tx'?'Ferma':'Trasmetti';
  for(const k of ['rx','tx','record'])$(k).setAttribute('aria-pressed',String(mode===k));
  $('rx').disabled=!!mode&&mode!=='rx';
- msg.disabled=key.disabled=$('textTab').disabled=$('voiceTab').disabled=$('clear').disabled=!!mode;
+ const listenMode=voice&&mode==='rx';
+ const showVoiceKey=voice&&(cipher.checked||!!pending);
+ $('smsLabel').hidden=voice;
+ $('cipherLabel').hidden=!voice;
+ cipher.disabled=!!mode;
+ $('keyActions').hidden=voice&&!showVoiceKey;
+ key.hidden=voice;key.disabled=voice||!!mode;
+ voiceKey.hidden=!showVoiceKey;voiceKey.disabled=!showVoiceKey||!!mode;
+ $('unlock').hidden=!voice||!pending;
+ $('unlock').disabled=!!mode||!voiceKey.value;
+ $('hint').textContent=!voice?'Per cifrare, usa la stessa password sui due dispositivi.':
+  pending?'Usa la password del mittente per aprire il vocale.':
+  cipher.checked?'Usa la stessa password su entrambi i dispositivi.':'';
+ $('hint').hidden=voice&&!pending&&!cipher.checked;
+ $('rxHealth').hidden=!listenMode;
+ if(!listenMode)$('resumeMic').hidden=true;
+ msg.disabled=$('textTab').disabled=$('voiceTab').disabled=$('clear').disabled=!!mode;
  $('discard').hidden=!draft||!!mode;
  $('record').disabled=!!mode&&mode!=='record';
  $('record').textContent=mode==='record'?'Ferma':draft?'Rifai':'Registra';
  $('preview').disabled=!draft||!!mode&&mode!=='preview';
  $('previewLabel').textContent=mode==='preview'?'Ferma':'Riascolta';
  $('listen').disabled=!!mode&&mode!=='play';
- $('listen').hidden=!inbox;$('emptyVoice').hidden=!!inbox;
+ $('listen').hidden=!inbox||listenMode;
+ $('emptyVoice').hidden=!!inbox||listenMode;
+ $('emptyVoice').textContent=pending?'Vocale ricevuto · Da sbloccare':'Nessun vocale ricevuto';
  $('listenLabel').textContent=mode==='play'?'Ferma':'Ascolta · '+time(inbox?inbox.length/8000:0);
  const n=enc.encode(msg.value).length;
  $('count').textContent=n+' / 96 byte';
  $('count').style.color=n>96?'#ffab80':'';
- const privacy=key.value?'Cifrato':'In chiaro';
+ const privacy=(voice?cipher.checked:key.value)?'Cifrato':'In chiaro';
  if(voice){
   $('length').textContent=(draft?time(draft.bytes.length/500):'0,0 s')+' / 2:00';
-  $('duration').textContent=draft?'Invio '+time(VoiceLink.duration(draft.bytes.length,!!key.value))+' · '+privacy:privacy;
+  $('duration').textContent=draft?'Invio '+time(VoiceLink.duration(draft.bytes.length,cipher.checked))+' · '+privacy:'Invio '+privacy.toLowerCase();
  }else $('duration').textContent=time(2.96+1.84*(1+blocks(n+(key.value?44:0))))+' · '+privacy;
- $('tx').disabled=mode!=='tx'&&(!!mode||(voice?!draft:!n||n>96));
+ $('tx').disabled=mode!=='tx'&&(!!mode||(voice?(!draft||(cipher.checked&&!voiceKey.value)):!n||n>96));
 }
 function redrawInfo(){
  $('info').textContent=(voice?voiceInfo:textInfo)||'Ricezione inattiva';
@@ -174,6 +209,7 @@ function selectVoice(on){
   status('Voce non caricata. Aggiorna la pagina.');return;
  }
  if(!voice&&$('result').textContent)textInfo=$('info').textContent;
+ revealPassword(false);
  voice=on;
  $('textTab').setAttribute('aria-pressed',String(!on));
  $('voiceTab').setAttribute('aria-pressed',String(on));
@@ -186,9 +222,16 @@ function selectVoice(on){
 }
 $('textTab').onclick=()=>selectVoice(false);
 $('voiceTab').onclick=()=>selectVoice(true);
-msg.oninput=key.oninput=count;
+msg.oninput=key.oninput=voiceKey.oninput=count;
+cipher.onchange=()=>{
+ revealPassword(false);
+ if(!cipher.checked&&!pending)voiceKey.value='';
+ count();
+ if(cipher.checked)voiceKey.focus();
+};
+voiceKey.onkeydown=e=>{if(e.key==='Enter'&&pending)$('unlock').click()};
 $('clear').onclick=()=>{
- if(voice){inbox=null;voiceInfo=''}else{$('result').textContent='';textInfo=''}
+ if(voice){inbox=null;pending=null;voiceInfo='';if(!cipher.checked)voiceKey.value=''}else{$('result').textContent='';textInfo=''}
  redrawInfo();count();status('Ricezione cancellata.');
 };
 function crc(bytes){
@@ -263,12 +306,18 @@ draw();
 function audioMode(value){
  try{if(navigator.audioSession)navigator.audioSession.type=value}catch{}
 }
+let releaseMonitor=null;
+function detachNode(){
+ if(node){
+  node.onprocessorerror=null;
+  if(node.port){node.port.onmessage=null;node.port.postMessage('stop');node.port.close()}
+  node.onaudioprocess=null;node.disconnect();node=null;
+ }
+}
 function disconnect(){
  clearTimeout(timer);
- if(node){
-  if(node.port){node.port.onmessage=null;node.port.postMessage('stop');node.port.close()}
-  node.onaudioprocess=null;node.disconnect()
- }
+ releaseMonitor?.();releaseMonitor=null;
+ detachNode();
  if(source){source.onended=null;if(source.stop)try{source.stop()}catch{}source.disconnect()}
  stream?.getTracks().forEach(t=>t.stop());node=source=stream=null;
 }
@@ -318,28 +367,48 @@ async function finishRecording(){
   draft={bytes,pcm};stop('Vocale pronto. Premi Ricevi sull’altro dispositivo, poi Trasmetti.');
  }catch(e){if(id===generation)stop(e.message)}
 }
+async function showVoice(bytes,recovered,locked,id){
+ try{
+  const pcm=await VoiceCodec.decode(bytes);
+  if(id!==generation)return;
+  pending=null;if(!cipher.checked)voiceKey.value='';
+  inbox=pcm;voiceInfo=(locked?'Decifrato':'In chiaro')+' · '+new Date().toLocaleTimeString('it-IT');
+  stop(recovered?'Vocale ricevuto · '+recovered+(recovered===1?' blocco recuperato':' blocchi recuperati'):'Vocale ricevuto. Premi Ascolta.');
+ }catch(e){if(id===generation)stop(e.message)}
+}
+$('unlock').onclick=async()=>{
+ if(!pending||mode||!voiceKey.value)return;
+ const id=++generation,{data,recovered}=pending;
+ mode='unlock';count();status('Decifrazione…');
+ try{
+  const bytes=await VoiceLink.unlock(data,voiceKey.value);
+  if(id===generation)await showVoice(bytes,recovered,true,id);
+ }catch(e){if(id===generation)stop(e.message)}
+};
 function voiceReceiver(rate,id,pw){
  const active=()=>id===generation;
  const feed=VoiceLink.listen(rate,pw,
-  (s,remaining)=>{
+  (s,remaining,locked)=>{
    if(!active())return;
    status(s);
    if(remaining){
     clearTimeout(timer);
     timer=setTimeout(()=>{if(active())stop('Invio interrotto. Riprova.')},(remaining+20)*1000);
-    $('info').textContent='Restano circa '+time(remaining);
+    $('info').textContent=(locked?'Cifrato':'In chiaro')+' · Restano '+time(remaining);
    }
   },
-  async (bytes,recovered)=>{
+  (bytes,recovered)=>{
    if(!active())return;
    disconnect();
-   try{
-    const pcm=await VoiceCodec.decode(bytes);
-    if(!active())return;
-    inbox=pcm;voiceInfo=(pw?'Decifrato':'In chiaro')+' · '+new Date().toLocaleTimeString('it-IT');
-    stop(recovered?'Vocale ricevuto · '+recovered+(recovered===1?' blocco recuperato':' blocchi recuperati'):'Vocale ricevuto. Premi Ascolta.');
-   }catch(e){if(active())stop(e.message)}
-  },s=>{if(active())stop(s)}
+   showVoice(bytes,recovered,!!pw,id);
+  },(s,encrypted)=>{
+   if(!active())return;
+   if(encrypted){
+    pending=encrypted;inbox=null;voiceInfo='Cifrato · In memoria';
+    if(!cipher.checked)voiceKey.value='';
+   }
+   stop(s);
+  }
  );
  return block=>{
   if(!active())return;
@@ -347,6 +416,55 @@ function voiceReceiver(rate,id,pw){
   $('meter').textContent=peak>.97?'Abbassa volume':peak<.0001?'Silenzio':Math.round(20*Math.log10(peak))+' dBFS';
   feed(block);
  };
+}
+// Un flusso silenzioso produce comunque campioni. Se i campioni cessano,
+// si prova a riattivare il contesto, poi un altro lettore sulla stessa traccia.
+// Non si riapre un microfono chiuso e non si azzera il decodificatore.
+function fallbackCapture(feed,id,manual=false){
+ if(id!==generation||!source||!node||(!node.port&&!manual)||!ctx.createScriptProcessor)return;
+ try{
+  const fallback=ctx.createScriptProcessor(2048,1,1);
+  fallback.onaudioprocess=e=>{if(id===generation&&node===fallback)feed(e.inputBuffer.getChannelData(0))};
+  source.connect(fallback);fallback.connect(ctx.destination);
+  source.disconnect(node);detachNode();node=fallback;
+ }catch{}
+}
+function monitorMicrophone(consume,id,track){
+ const start=performance.now(),label=$('rxHealth'),resume=$('resumeMic');
+ let lastBlock=start,seconds=0,tried=false;
+ function feed(block){
+  if(generation!==id)return;
+  lastBlock=performance.now();seconds+=block.length/ctx.sampleRate;
+  tried=false;
+  consume(block);
+ }
+ const refresh=()=>{
+  if(generation!==id||document.hidden||!node)return;
+  if(track.readyState==='ended'){stop('Microfono scollegato. Premi Ricevi per riprovare.');return}
+  const age=performance.now()-lastBlock;
+  const paused=ctx.state!=='running';
+  const stalled=age>(seconds?550:1600);
+  resume.hidden=true;
+  if(track.muted||paused||stalled){
+   levels=[];draw();$('meter').textContent='Pausa';
+   label.textContent=track.muted?'Microfono silenziato dal dispositivo.':paused?'Audio sospeso dal browser.':'Audio interrotto. Ricollego…';
+   if(paused&&!tried){tried=true;ctx.resume().catch(()=>{})}
+   if(track.muted&&!paused)return;
+   if(stalled&&!paused&&node.port)fallbackCapture(feed,id);
+   if(age>2800){label.textContent='';resume.hidden=false}
+   return;
+  }
+  const whole=Math.floor(seconds);
+  label.textContent=seconds?'Microfono attivo · '+Math.floor(whole/60)+':'+String(whole%60).padStart(2,'0'):'Avvio microfono…';
+ };
+ resume.onclick=async()=>{
+  if(id!==generation||document.hidden)return;
+  try{await ctx.resume()}catch{}
+  if(id===generation&&performance.now()-lastBlock>1600)fallbackCapture(feed,id,true);
+ };
+ const clock=setInterval(refresh,200);
+ releaseMonitor=()=>{clearInterval(clock);resume.onclick=null;resume.hidden=true;track.onended=null};
+ return feed;
 }
 function playVoice(id,pcm,rate,transmit){
  // Per i messaggi lunghi il browser ricampiona in riproduzione, senza
@@ -378,6 +496,8 @@ function playVoice(id,pcm,rate,transmit){
 async function start(kind){
  if(mode)return;
  $('meter').textContent=voice?'Max 2 min':'16 toni';
+ if(voice&&kind==='tx'&&cipher.checked&&!voiceKey.value){status('Inserisci la password o disattiva Cifra.');return}
+ if(voice&&kind==='rx')$('rxHealth').textContent='Avvio microfono…';
  const id=++generation;mode=kind;count();if(voice)keepAwake(id);
  const playback=['tx','preview','play'].includes(kind);
  try{
@@ -392,7 +512,7 @@ async function start(kind){
  if(voice&&playback){
   if(kind==='tx'){
    status('Preparo i dati…');
-   const packet=await VoiceLink.send(draft.bytes,key.value);
+   const packet=await VoiceLink.send(draft.bytes,voicePassword());
    if(id===generation)playVoice(id,packet,VoiceLink.rate,true);
   }else playVoice(id,kind==='preview'?draft.pcm:inbox,8000,false);
   return;
@@ -420,11 +540,12 @@ async function start(kind){
  stream=mic;source=ctx.createMediaStreamSource(stream);
  let feed;
  if(kind==='record')feed=recordingFeed(rate,id);
- else if(voice)feed=voiceReceiver(rate,id,key.value);
+ else if(voice)feed=voiceReceiver(rate,id,voicePassword());
  else{
   $('result').textContent='';textInfo='';
   feed=receiver(rate,id,key.value);
  }
+ if(voice&&kind==='rx')feed=monitorMicrophone(feed,id,stream.getAudioTracks()[0]);
  if(ctx.audioWorklet){
   try{
    if(!workletReady){
@@ -437,7 +558,8 @@ async function start(kind){
     try{await ctx.audioWorklet.addModule(url);workletReady=true}finally{URL.revokeObjectURL(url)}
    }
    if(id!==generation)return;
-   node=new AudioWorkletNode(ctx,'modem-capture');node.port.onmessage=e=>feed(e.data)
+   node=new AudioWorkletNode(ctx,'modem-capture');node.port.onmessage=e=>feed(e.data);
+   if(voice&&kind==='rx')node.onprocessorerror=()=>fallbackCapture(feed,id)
   }catch{if(id!==generation)return;node=null}
  }
  if(!node){
@@ -445,7 +567,7 @@ async function start(kind){
   node.onaudioprocess=e=>{if(id===generation)feed(e.inputBuffer.getChannelData(0))};
  }
  source.connect(node);node.connect(ctx.destination);
- stream.getAudioTracks()[0].onended=()=>{if(id===generation)stop('Microfono scollegato')};
+ stream.getAudioTracks()[0].onended=()=>{if(id===generation&&stream===mic)stop('Microfono scollegato. Premi Ricevi per riprovare.')};
  if(kind==='record'){
   status('Parla ora. Premi Ferma quando hai finito.');
   $('length').textContent='0,0 s / 2:00';
