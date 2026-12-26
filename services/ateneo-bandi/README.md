@@ -63,9 +63,18 @@ node services/ateneo-bandi/tests/app.test.cjs
 HTTP sessions are reused. If a MUR page is missing the expected content, a
 normal browser session renders it and waits for the relevant DOM. Chrome is
 available on the Ubuntu runner. For a local machine without Chrome or Chromium
-run `python -m playwright install chromium`. Missing totals, incomplete lists
-and failed renders abort publication and leave the last successful timestamp
-intact. The monthly MUR catalog request uses the same client.
+run `python -m playwright install chromium`. The monthly MUR catalog request uses the same client. Missing totals, incomplete
+lists and failed list renders abort publication. The eight full lists are read
+on every run. Fetch details for new or changed calls, professor calls, flagged
+roles and prior failures on every run. Revalidate other unchanged details on
+alternate days by ID. Cached details retain the actual checkedAt timestamp and
+are labelled on the card. The source directory option replays all detail files.
+
+A transient detail timeout gets a second attempt after the remaining batch.
+For an isolated failure, an unchanged listing can retain its previous detail,
+marked unverified for this run. The list supplies the deadline and status.
+Consecutive failures stop further detail requests. A wholly failed import
+cannot overwrite the public index.
 
 The daily GitHub workflow updates all three public data files atomically at the
 commit level. Reference catalogs are rebuilt on the first day of each month.

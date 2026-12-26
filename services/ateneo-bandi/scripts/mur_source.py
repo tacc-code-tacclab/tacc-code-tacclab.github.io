@@ -6,6 +6,7 @@ from contextlib import ExitStack
 from urllib.parse import urlsplit
 
 import requests
+from playwright.sync_api import Error as BrowserError
 from bs4 import BeautifulSoup
 
 BASE = 'https://bandi.mur.gov.it'
@@ -100,6 +101,8 @@ class MurSession(ExitStack):
         return body
 
     def browser_details(self, urls):
+        if not urls:
+            return
         # Use the same first-party session as the national lists. Keep concurrency
         # bounded and navigate only when the detail actually needs rendering.
         if not self.page or not self.page.url.startswith(BASE + '/'):
@@ -108,7 +111,7 @@ class MurSession(ExitStack):
             raise ValueError('Unexpected MUR URL')
         responses = self.page.evaluate('''urls => Promise.all(urls.map(async url => {
             try {
-                const r = await fetch(url, {mode: 'same-origin', signal: AbortSignal.timeout(30000)});
+                const r = await fetch(url, {mode: 'same-origin', signal: AbortSignal.timeout(12000)});
                 return [r.status, r.ok ? await r.text() : ''];
             } catch {
                 return [0, ''];
@@ -118,8 +121,16 @@ class MurSession(ExitStack):
             if status in (401, 403, 429):
                 raise IncompletePage(f'MUR detail: HTTP {status}')
             body = text.encode('utf-8')
-            if not has_content(body, 'detail'):
-                if status in (0, 408, 500, 502, 503, 504):
-                    time.sleep(2)
-                body = self.render(url, 'detail')
-            yield body
+            if has_content(body, 'detail'):
+                yield body
+                continue
+            if status in (0, 408, 500, 502, 503, 504):
+                # Defer isolated timeouts until the rest of the batch is read.
+                print('MUR detail timeout or temporary error:', url, status, flush=True)
+                yield None
+                continue
+            try:
+                yield self.render(url, 'detail')
+            except (BrowserError, IncompletePage) as exc:
+                print('MUR detail unavailable:', url, type(exc).__name__, flush=True)
+                yield None

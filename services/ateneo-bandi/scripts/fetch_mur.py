@@ -9,7 +9,9 @@ from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from zoneinfo import ZoneInfo
 from threading import Event
-from mur_source import BASE, MurSession
+from requests import RequestException
+from playwright.sync_api import Error as BrowserError
+from mur_source import BASE, MurSession, IncompletePage
 from role_check import check_role
 from bs4 import BeautifulSoup
 ROOT=Path(__file__).resolve().parents[1]
@@ -130,6 +132,37 @@ def enrich(call,catalog,labels):
 def active(call,now=None):
  return call.get('sourceStatus')=='open' and bool(call.get('deadlineAt')) and datetime.fromisoformat(call['deadlineAt'])>=(now or datetime.now(timezone.utc)) and call.get('presentInLatestSource',True)
 
+def compatible(c,previous):
+ # Only reuse a detail for the same unaltered MUR listing. Never borrow a
+ # description or a classification from a different role or a revised call.
+ return bool(previous and previous.get('checkedAt') and previous.get('presentInLatestSource')
+  and all(c[k]==previous.get(k) for k in ('url','institutionLabel','deadlineAt'))
+  and c['role']==previous.get('roleSource',previous.get('role'))
+  and norm(c['title'])==norm(previous.get('title'))
+  and set(c['codes']).issubset(previous.get('codes',[])))
+
+def due_for_detail(c,previous,now):
+ if not compatible(c,previous) or not previous.get('detailVerified'):return True
+ # Revalidate professors on every daily run. Stagger unchanged non-professor
+ # calls over a few days. All eight lists, titles, codes and deadlines are new.
+ if c['category']=='professors' or previous.get('roleCheck') in ('review','corrected'):return True
+ # Refresh at least every other calendar day, split by ID to distribute load.
+ zone=ZoneInfo('Europe/Rome')
+ today=now.astimezone(zone).date()
+ last=datetime.fromisoformat(previous['checkedAt']).astimezone(zone).date()
+ if last==today:return False
+ return (today-last).days>=2 or int(c['id'].rsplit('-',1)[-1])%2==today.toordinal()%2
+
+def reuse_detail(c,previous,failed=False):
+ if compatible(c,previous):
+  for key in ('published','description','gsd','checkedAt'):
+   if key in previous:c[key]=previous[key]
+  c['city']=previous.get('sourceCity','')
+  c['codes']=sorted(set(c['codes'])|set(previous.get('codes',[])))
+  c['detailFromCache']=True
+ c['detailVerified']=not failed and bool(c.get('detailFromCache'))
+ return c
+
 def main(source_dir=None,workers=4):
  with MurSession() as session:
   return build_index(session,source_dir,workers)
@@ -166,35 +199,65 @@ def build_index(session,source_dir=None,workers=4):
  catalog['institutions']=list(entities.values()); labels={norm(n):i for i in entities.values() for n in [i['name']]+i['aliases'] if n}
  citymap={norm(n):c for c in catalog['cities'] for n in [c['name']]+c['aliases'] if n};catalog['_cities']=citymap
  old=json.loads((ROOT/'data/calls.json').read_text()) if (ROOT/'data/calls.json').exists() else {'calls':[]}
+ previous={c['id']:c for c in old['calls']}
  failures=[];completed=[]
+ now=datetime.now(timezone.utc)
  def cache_path(c):
   return source_dir/'details'/(c['id']+'.html') if source_dir else None
  def consume(c,html):
-  try:return detail(c.copy(),html)
+  try:
+   if not html:raise ValueError('detail unavailable')
+   return detail(c.copy(),html)
   except ValueError as e:
-   c['detailVerified']=False
+   reuse_detail(c,previous.get(c['id']),failed=True)
    print('DETAIL FAILED',c['id'],str(e)[:120],flush=True)
    return c
  def collect(c):
   if not c['detailVerified']:failures.append(c['id'])
   c=enrich(c,catalog,labels);c['presentInLatestSource']=True;completed.append(c)
   if len(completed)%50==0:print('Details',len(completed),'/',len(calls),flush=True)
+ pending=[]
+ for c in calls:
+  prior=previous.get(c['id'])
+  if source_dir or due_for_detail(c,prior,now):pending.append(c)
+  else:collect(reuse_detail(c,prior))
+ pending.sort(key=lambda c:(compatible(c,previous.get(c['id'])), c['category']!='professors'))
+ print('Details to fetch',len(pending),'unchanged reused',len(completed),flush=True)
  if session.page is not None:
-  # Do not open a new browser session for each worker.
-  width=min(workers,4)
-  for start in range(0,len(calls),width):
-   batch=calls[start:start+width]
-   missing=[c for c in batch if not source_dir or not cache_path(c).exists()]
-   bodies=session.browser_details([c['url'] for c in missing])
-   for c in batch:
-    path=cache_path(c)
-    if path and path.exists():html=path.read_bytes()
-    else:
-     html=next(bodies)
-     if path:
-      path.parent.mkdir(parents=True,exist_ok=True)
-      path.write_bytes(html)
+  width=min(workers,2)
+  def batches(rows):
+   for start in range(0,len(rows),width):
+    batch=rows[start:start+width]
+    missing=[c for c in batch if not source_dir or not cache_path(c).exists()]
+    bodies=session.browser_details([c['url'] for c in missing])
+    for c in batch:
+     path=cache_path(c)
+     if path and path.exists():html=path.read_bytes()
+     else:
+      html=next(bodies)
+      if html and path:
+       path.parent.mkdir(parents=True,exist_ok=True)
+       path.write_bytes(html)
+     yield c,html
+  retry=[]
+  consecutive=0
+  for c,html in batches(pending):
+   if html:
     collect(consume(c,html))
+    consecutive=0
+   else:
+    retry.append(c)
+    consecutive+=1
+    if consecutive>=6:
+     print('Pausing detail requests after consecutive failures',flush=True)
+     break
+  if consecutive>=6:
+   done={c['id'] for c in completed}
+   for c in pending:
+    if c['id'] not in done:collect(reuse_detail(c,previous.get(c['id']),failed=True))
+  elif retry:
+   print('Retrying',len(retry),'individual detail pages',flush=True)
+   for c,html in batches(retry):collect(consume(c,html))
  else:
   stop=Event()
   def worker(batch):
@@ -203,17 +266,21 @@ def build_index(session,source_dir=None,workers=4):
     for c in batch:
      if stop.is_set():break
      try:html=client.get(c['url'],cache_path(c))
-     except Exception:
-      stop.set()
-      raise
+     except (RequestException,BrowserError,IncompletePage) as e:
+      status=getattr(getattr(e,'response',None),'status_code',None)
+      if status in (401,403,429):
+       stop.set()
+       raise
+      html=None
      results.append(consume(c,html))
    return results
   with ThreadPoolExecutor(max_workers=workers) as ex:
-   for f in as_completed([ex.submit(worker,calls[i::workers]) for i in range(workers)]):
+   for f in as_completed([ex.submit(worker,pending[i::workers]) for i in range(workers)]):
     for c in f.result():collect(c)
  if len(completed)!=len(calls) or (calls and len(failures)==len(calls)):
   raise ValueError('Incomplete MUR detail retrieval. Keeping previous index.')
  failures.sort()
+ reused=sum(bool(c.get('detailFromCache') and c['detailVerified']) for c in completed)
  urls={c['url'] for c in completed};now=datetime.now(timezone.utc)
  for c in old['calls']:
   if canonical(c['url']) in urls:continue
@@ -232,7 +299,7 @@ def build_index(session,source_dir=None,workers=4):
  for status in ('corrected','review'):
   print('Role',status,sorted(c['id'] for c in completed if c.get('presentInLatestSource') and c['roleCheck']==status),flush=True)
  updated=now.isoformat()
- data={'schemaVersion':2,'updatedAt':updated,'coverage':coverage,'detailFailures':failures,'coverageNote':f'Tutte le 8 categorie nazionali MUR controllate. {len(calls)} schede nelle liste aperte; {len(failures)} dettagli non verificati. L’archivio conserva i bandi già acquisiti, non tutto lo storico MUR. Sono esclusi i bandi pubblicati solo sui siti degli enti.','calls':sorted(completed,key=lambda c:(c['deadline'],c['id']))}
+ data={'schemaVersion':2,'updatedAt':updated,'coverage':coverage,'detailFailures':failures,'coverageNote':f'Tutte le 8 categorie nazionali MUR controllate. {len(calls)} schede nelle liste aperte. Dettagli aggiornati {len(calls)-reused-len(failures)}, riutilizzati per schede invariate {reused}, non verificati {len(failures)}. L’archivio conserva i bandi già acquisiti, non tutto lo storico MUR. Sono esclusi i bandi pubblicati solo sui siti degli enti.','calls':sorted(completed,key=lambda c:(c['deadline'],c['id']))}
  prof=[c for c in completed if c['category']=='professors' and c.get('presentInLatestSource')]
  targets=[c for c in prof if c['role']=='Professore ordinario' and active(c,now) and (set(c.get('sectorCodes',[])) & {'BIOS-08/A','BIOS-14/A'} or set(c.get('groupCodes',[])) & {'05/BIOS-08','05/BIOS-14'})]
  uncertain=[c['id'] for c in prof if not c.get('detailVerified') or not c.get('codes') or c['roleCheck']=='review']

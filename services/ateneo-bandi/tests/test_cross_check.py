@@ -4,7 +4,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from fetch_mur import parse_list
+from fetch_mur import parse_list, due_for_detail, compatible, reuse_detail
+from datetime import datetime, timezone, timedelta
 from mur_source import BASE, IncompletePage, MurSession
 from role_check import check_role, FULL, ASSOCIATE, UNRANKED
 
@@ -63,6 +64,42 @@ class RoleTests(unittest.TestCase):
         self.assertCountEqual(row['roleOptions'], ['Incarico di ricerca', 'Incarico post-doc'])
 
 
+class DetailTests(unittest.TestCase):
+    def setUp(self):
+        self.now = datetime(2026, 12, 26, 12, tzinfo=timezone.utc)
+        self.row = dict(id='professors-155268', category='professors', role=FULL,
+                        url=BASE + '/profcalls.php/public/job/id_job/155268',
+                        institutionLabel='Univ. PADOVA', title='Professore di II fascia',
+                        deadlineAt='2027-01-11T13:00:00+01:00', codes=['BIOS-08/A'])
+        self.previous = dict(self.row, roleSource=FULL, role=ASSOCIATE, checkedAt=self.now.isoformat(),
+                             presentInLatestSource=True, description='Professori di seconda fascia',
+                             detailVerified=True, sourceCity='Padova')
+
+    def test_isolated_failure_keeps_prior_detail_and_timestamp(self):
+        self.assertTrue(due_for_detail(self.row, self.previous, self.now))
+        cached = reuse_detail(self.row.copy(), self.previous, failed=True)
+        self.assertFalse(cached['detailVerified'])
+        self.assertTrue(cached['detailFromCache'])
+        self.assertEqual(cached['checkedAt'], self.previous['checkedAt'])
+        check_role(cached)
+        self.assertEqual(cached['role'], ASSOCIATE)
+        self.assertTrue(due_for_detail(self.row, cached, self.now))
+
+    def test_no_details_reused_after_revision(self):
+        for field in ('url', 'role', 'institutionLabel', 'title', 'deadlineAt', 'codes'):
+            changed = dict(self.row, **{field: ['BIOS-14/A'] if field == 'codes' else 'changed'})
+            self.assertFalse(compatible(changed, self.previous))
+            self.assertNotIn('description', reuse_detail(changed, self.previous, failed=True))
+
+    def test_unchanged_non_professor_rotation(self):
+        current = dict(self.row, id='contracts-1', category='contracts', role='Contratto di ricerca')
+        previous = dict(self.previous, roleSource=current['role'])
+        self.assertFalse(due_for_detail(current, previous, self.now))
+        self.assertTrue(due_for_detail(current, previous, self.now + timedelta(days=2)))
+        self.assertTrue(due_for_detail(current, dict(previous, roleCheck='review'), self.now))
+        self.assertTrue(due_for_detail(current, None, self.now))
+
+
 class SourceTests(unittest.TestCase):
     def test_intermediate_document_requires_real_results(self):
         fixture = (Path(__file__).parent / 'fixtures' / 'professors.html').read_bytes()
@@ -90,6 +127,14 @@ class SourceTests(unittest.TestCase):
                 list(session.browser_details(urls[:1]))
             with self.assertRaises(ValueError):
                 list(session.browser_details(['https://example.org/']))
+
+    def test_single_timeout_does_not_discard_its_neighbour(self):
+        fixture = (Path(__file__).parent / 'fixtures' / 'professor-detail.html').read_text()
+        with MurSession() as session:
+            session.page = Mock(url=BASE + '/profcalls.php/public/cercaJobs')
+            session.page.evaluate.return_value = [[0, ''], [200, fixture]]
+            output = list(session.browser_details([BASE + '/one', BASE + '/two']))
+            self.assertEqual(output, [None, fixture.encode()])
 
     @patch('mur_source.time.sleep')
     def test_temporary_timeout_can_recover(self, sleep):

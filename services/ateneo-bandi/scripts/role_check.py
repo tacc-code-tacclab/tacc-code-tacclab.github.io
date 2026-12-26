@@ -55,7 +55,7 @@ def check_role(call):
         title -= RESEARCH
         description -= RESEARCH
     evidence = title | description
-    if title == description and len(title) == 1 and source not in title and call.get('detailVerified'):
+    if title == description and len(title) == 1 and source not in title and (call.get('detailVerified') or call.get('detailFromCache')):
         target = next(iter(title))
         # Never move a record across legal call families based on keywords.
         if (source in RANKS | {UNRANKED} and target in RANKS) or (source in RESEARCH and target in RESEARCH):

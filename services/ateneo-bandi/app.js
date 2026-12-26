@@ -56,7 +56,8 @@
       ${sectorMarkup(c)}
       ${c.aliases?.length ? `<p class="code-aliases">Codici equivalenti: ${escape(c.aliases.filter(x => /\d/.test(x)).join(' · '))}</p>`:''}
       ${c.locationNote ? `<p class="small-text">${escape(c.locationNote)}</p>`:''}
-      ${c.detailVerified === false ? '<p class="small-text">Scheda importata dalla lista MUR; dettaglio non verificato nell’ultimo controllo.</p>':''}
+      ${c.detailVerified === false ? '<p class="small-text">Il MUR ha fornito la voce in elenco. Non è stato possibile aggiornare il dettaglio.</p>':''}
+      ${c.detailFromCache && c.checkedAt ? `<p class="small-text">Ultima lettura del dettaglio MUR · ${formatInstant(c.checkedAt)} (Italia)</p>`:''}
       <div class="call-bottom"><span class="source">Fonte: MUR · Bandi</span><a class="official" href="${safeUrl(c.url)}" target="_blank" rel="noopener">Verifica il bando ufficiale ↗</a></div>`;
     return a;
   }
