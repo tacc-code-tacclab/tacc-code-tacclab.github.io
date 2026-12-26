@@ -49,6 +49,8 @@ canvas{display:block;width:100%;aspect-ratio:1;cursor:crosshair;outline-offset:-
 .tabs button.active{background:#395060;color:#fff}
 .tip{display:flex;align-items:center;gap:7px;line-height:1.35;color:#bfd0d9;font-size:13px;padding:0 16px 14px}
 .tip svg{width:16px;height:16px}
+.rulebar{padding-top:9px;padding-bottom:9px;flex-wrap:wrap}.rulelabel{font-size:13px;font-weight:600;color:#c5d6e2}.rulenote{padding-top:0;padding-bottom:10px;font-size:12.5px;color:#a9bcc7}
+.full>.rulebar,.full>.rulenote{display:none}
 .world.full{position:fixed;inset:0;z-index:10;min-height:100dvh;border-radius:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#09121c}
 .full .stage,.full>.topline,.full>.controls,.full>.progress,.full>.tip{width:min(100vw,calc(100dvh - 163px));max-width:100%}
 body.enlarged{overflow:hidden}

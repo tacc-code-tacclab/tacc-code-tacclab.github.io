@@ -34,6 +34,8 @@ $('lab').innerHTML=`<nav><a class="brand" href="../"><svg aria-hidden="true" vie
 <div class="progress"><div id="progress"></div></div>
 <div class="controls"><button id="pause" class="action"></button>${ib('step','step',L('Avanza di una lettura','Advance one reading'))}${ib('replay','replay',L('Ripeti questa prova','Replay this run'))}
 <div class="tabs" role="group" aria-label="${L('Velocità','Speed')}">${['½×','1×','4×','Max'].map((s,i)=>`<button data-speed="${i}">${s}</button>`).join('')}</div></div>
+<div class="controls rulebar"><span class="rulelabel">${L('Passi su ogni regola','Steps on each rule')}</span><div class="tabs" role="group" aria-label="${L('Passi su ogni regola','Steps on each rule')}">${[8000,40000,200000,1000000].map(n=>`<button data-epoca="${n}">${String(n).replace(/\B(?=(\d{3})+(?!\d))/g,it?'.':',')}</button>`).join('')}</div></div>
+<div class="tip rulenote"><span>${L('Ogni epoca usa una sola regola, cioè una tabella di attrazioni. Qui scegli per quanti passi resta in scena prima che la tabella cambi. Cambiando valore la serie riparte da capo. Altri valori si impostano in Parametri.','Each epoch uses one rule, that is one attraction table. Choose here how many steps it stays on stage before the table changes. Changing the value restarts the series. Other values can be set in Settings.')}</span></div>
 <div class="tip">${icon('pointer')}<span>${L('Tocca un sasso per fermare il tempo e ispezionare il suo gruppo.','Tap a stone to pause time and inspect its group.')}</span></div></section>
 <div class="side"><section class="panel"><div class="sidehead"><h2>${L('Le quattro condizioni','Four conditions')}</h2><a href="#runs" class="link">${L('Prove','Trials')} ${icon('arrow')}</a></div><div class="quad">${modes}</div><p class="caption" id="modeNote"></p></section>
 <section class="panel observer"><div class="sidehead"><h2>${L('Cosa conta l’osservatore','What the observer counts')}</h2><button class="link" id="detail">${icon('log')}${L('Registro','Log')}</button></div>
@@ -218,7 +220,9 @@ function setup(){
  selected=-1;$('inspect').hidden=true;finished=false;matrix();context();update();paint();
 }
 let freezeAt=null;
+function markEpoca(){document.querySelectorAll('[data-epoca]').forEach(b=>{const on=+b.dataset.epoca===p.epoca;b.setAttribute('aria-pressed',String(on));b.classList.toggle('active',on)})}
 function reset(){
+ markEpoca();
  phase='search';entries=[];index=0;kept=table(p.K,mode<2,base);best=null;A=kept.slice();freezeAt=null;setup();
 }
 function freeze(manual){
@@ -261,6 +265,7 @@ function tick(){
 }
 function setSpeed(n){speed=n;document.querySelectorAll('[data-speed]').forEach(b=>{b.setAttribute('aria-pressed',String(+b.dataset.speed===n));b.classList.toggle('active',+b.dataset.speed===n)})}
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>setSpeed(+b.dataset.speed));
+document.querySelectorAll('[data-epoca]').forEach(b=>b.onclick=()=>{const n=+b.dataset.epoca;p={...p,epoca:Math.max(p.ogni,Math.round(n/p.ogni)*p.ogni)};reset()});
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{if(mode===+b.dataset.index)return;mode=+b.dataset.index;reset()});
 $('pause').onclick=()=>{if(finished)replay();hideInspect();paused=!paused;update()};
 $('step').onclick=()=>{paused=true;hideInspect();let n=warming?Math.min(p.ogni,p.warm-m.t):p.ogni-m.t%p.ogni;while(n-->0&&!finished)advance();update();paint()};
@@ -286,7 +291,7 @@ const fields=[
  ['dt',.005,.025,.001,L('Passo temporale Δt','Time step Δt'),L('Tempo fisico simulato per passo. Cambiarlo modifica la durata e può cambiare temperatura e precisione.','Model time per step. Changing this affects duration and can change temperature and accuracy.')],
  [L('Ricerca delle tabelle','Table search')],
  ['warm',0,5000,1,L('Passi di preparazione','Warm-up steps'),L('Si lasciano interagire i sassi prima di azzerare il bilancio e iniziare le letture.','Stones interact before the energy tally is reset and readings start.')],
- ['epoca',500,60000,1,L('Passi misurati','Measured steps'),L('Durata di una prova dopo la preparazione. Deve essere un multiplo dell’intervallo di lettura.','Length of a run after warm-up. Must be a multiple of the reading interval.')],
+ ['epoca',500,2000000,1,L('Passi su ogni regola','Steps on each rule'),L('Per quanti passi il mondo resta sulla stessa tabella prima di passare alla successiva (la durata di un’epoca, dopo la preparazione). Deve essere un multiplo dell’intervallo di lettura.','How many steps the world stays on the same table before moving to the next (the length of an epoch, after warm-up). Must be a multiple of the reading interval.')],
  ['caselle',0,64,1,L('Coefficienti cambiati','Coefficients changed'),L('Quante voci indipendenti si estraggono di nuovo per epoca, fino al numero disponibile. Con zero la tabella resta fissa.','Independent entries redrawn each epoch, up to the number available. Zero freezes the table.')],
  [L('Osservatore · nessun effetto sulle forze','Observer · no effect on forces')],
  ['minsz',3,100,1,L('Dimensione minima','Minimum size'),L('Numero minimo di sassi collegati per riconoscere un gruppo.','Fewest connected stones that count as a group.')],
@@ -312,7 +317,7 @@ $('settings2').onclick=$('settings').onclick=()=>{
 $('form').onsubmit=e=>{
  e.preventDefault();if(!$('p-base'))return;
  const q={};for(const k of Object.keys(defaults))q[k]=$('p-'+k).valueAsNumber;
- if(q.epoca%q.ogni){$('message').textContent=L('I passi misurati devono essere divisibili per l’intervallo di lettura.','Measured steps must be divisible by the reading interval.');return}
+ if(q.epoca%q.ogni){$('message').textContent=L('I passi su ogni regola devono essere divisibili per l’intervallo di lettura.','Steps on each rule must be divisible by the reading interval.');return}
  if(q.minsz>q.N){$('message').textContent=L('La taglia minima supera il numero di sassi.','Minimum size exceeds the stone count.');return}
  p=q;base=$('p-base').valueAsNumber;$('modal').close();reset();
 };
