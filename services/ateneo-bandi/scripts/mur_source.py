@@ -56,7 +56,12 @@ class MurSession(ExitStack):
             browser = pw.chromium.launch(executable_path=executable, headless=True)
             self.callback(browser.close)
             self.page = browser.new_page(locale='it-IT')
-        response = self.page.goto(url, wait_until='domcontentloaded', timeout=45000)
+        for attempt in range(3):
+            response = self.page.goto(url, wait_until='domcontentloaded', timeout=45000)
+            if not response or response.status not in (408, 500, 502, 503, 504) or attempt == 2:
+                break
+            print(f'MUR {kind}: temporary HTTP {response.status}, retrying', flush=True)
+            time.sleep(2 ** (attempt + 1))
         if not response or not response.ok:
             raise IncompletePage(f'MUR {kind}: HTTP {response.status if response else "no response"}')
         try:
@@ -79,11 +84,11 @@ class MurSession(ExitStack):
                     body = response.content
                     break
                 except requests.RequestException as exc:
-                    if attempt == 2 or (exc.response is not None and exc.response.status_code < 500):
+                    if attempt == 2 or (exc.response is not None and exc.response.status_code < 500 and exc.response.status_code != 408):
                         raise
                     time.sleep(2 ** attempt)
             if not has_content(body, kind):
-                title = BeautifulSoup(body, 'html.parser').title
+                title = BeautifulSoup(body, 'html.parser').title if body else None
                 print(f'MUR {kind}: HTTP {response.status_code}, {len(body)} bytes, '
                       f'title={title.get_text(strip=True)[:100] if title else None!r}. Rendering in Chrome.', flush=True)
                 body = self.render(url, kind)
@@ -93,3 +98,28 @@ class MurSession(ExitStack):
             cache.parent.mkdir(parents=True, exist_ok=True)
             cache.write_bytes(body)
         return body
+
+    def browser_details(self, urls):
+        # Use the same first-party session as the national lists. Keep concurrency
+        # bounded and navigate only when the detail actually needs rendering.
+        if not self.page or not self.page.url.startswith(BASE + '/'):
+            raise IncompletePage('Missing MUR browser session')
+        if any(not url.startswith(BASE + '/') for url in urls):
+            raise ValueError('Unexpected MUR URL')
+        responses = self.page.evaluate('''urls => Promise.all(urls.map(async url => {
+            try {
+                const r = await fetch(url, {mode: 'same-origin', signal: AbortSignal.timeout(30000)});
+                return [r.status, r.ok ? await r.text() : ''];
+            } catch {
+                return [0, ''];
+            }
+        }))''', urls)
+        for url, (status, text) in zip(urls, responses, strict=True):
+            if status in (401, 403, 429):
+                raise IncompletePage(f'MUR detail: HTTP {status}')
+            body = text.encode('utf-8')
+            if not has_content(body, 'detail'):
+                if status in (0, 408, 500, 502, 503, 504):
+                    time.sleep(2)
+                body = self.render(url, 'detail')
+            yield body

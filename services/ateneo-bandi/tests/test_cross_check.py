@@ -1,11 +1,11 @@
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 from fetch_mur import parse_list
-from mur_source import BASE, MurSession
+from mur_source import BASE, IncompletePage, MurSession
 from role_check import check_role, FULL, ASSOCIATE, UNRANKED
 
 
@@ -76,6 +76,30 @@ class SourceTests(unittest.TestCase):
             render.return_value = b'<title>Loading</title>'
             with self.assertRaises(ValueError):
                 parse_list(session.get(url), 'professors')
+
+    def test_browser_reuses_the_list_session_and_keeps_detail_order(self):
+        fixture = (Path(__file__).parent / 'fixtures' / 'professor-detail.html').read_text()
+        urls = [BASE + '/profcalls.php/public/job/id_job/' + code for code in ('10', '11')]
+        with MurSession() as session, patch.object(session, 'render', return_value=b'rendered') as render:
+            session.page = Mock(url=BASE + '/profcalls.php/public/cercaJobs')
+            session.page.evaluate.return_value = [[200, fixture], [202, '']]
+            self.assertEqual(list(session.browser_details(urls)), [fixture.encode(), b'rendered'])
+            render.assert_called_once_with(urls[1], 'detail')
+            session.page.evaluate.return_value = [[429, '']]
+            with self.assertRaises(IncompletePage):
+                list(session.browser_details(urls[:1]))
+            with self.assertRaises(ValueError):
+                list(session.browser_details(['https://example.org/']))
+
+    @patch('mur_source.time.sleep')
+    def test_temporary_timeout_can_recover(self, sleep):
+        with MurSession() as session:
+            session.page = Mock()
+            session.page.goto.side_effect = [Mock(status=408, ok=False), Mock(status=200, ok=True)]
+            session.page.content.return_value = '<table></table>'
+            self.assertEqual(session.render(BASE + '/profcalls.php', 'detail'), b'<table></table>')
+            self.assertEqual(session.page.goto.call_count, 2)
+            sleep.assert_called_once()
 
     def test_pagination_mirror_is_not_an_additional_call(self):
         fixture = (Path(__file__).parent / 'fixtures' / 'professors.html').read_text()

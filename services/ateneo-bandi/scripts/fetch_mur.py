@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from zoneinfo import ZoneInfo
 from threading import Event
-from mur_source import BASE, IncompletePage, MurSession
+from mur_source import BASE, MurSession
 from role_check import check_role
 from bs4 import BeautifulSoup
 ROOT=Path(__file__).resolve().parents[1]
@@ -132,9 +132,11 @@ def active(call,now=None):
 
 def main(source_dir=None,workers=4):
  with MurSession() as session:
-  return build_index(session.get,source_dir,workers)
+  return build_index(session,source_dir,workers)
 
-def build_index(get,source_dir=None,workers=4):
+def build_index(session,source_dir=None,workers=4):
+ if workers < 1:raise ValueError('At least one worker is required')
+ get=session.get
  catalog=json.loads((ROOT/'data/catalogs.json').read_text());entities={i['id']:i for i in catalog['institutions']};calls=[];coverage=[]
  source_dir=Path(source_dir) if source_dir else None
  # All list checks finish successfully before any public JSON is replaced.
@@ -165,31 +167,50 @@ def build_index(get,source_dir=None,workers=4):
  citymap={norm(n):c for c in catalog['cities'] for n in [c['name']]+c['aliases'] if n};catalog['_cities']=citymap
  old=json.loads((ROOT/'data/calls.json').read_text()) if (ROOT/'data/calls.json').exists() else {'calls':[]}
  failures=[];completed=[]
- # Limit browser/session lifetime to one worker. Stop on a failed render rather
- # than requesting hundreds of copies of an intermediate page.
- stop=Event()
- def worker(batch):
-  results=[]
-  with MurSession() as client:
+ def cache_path(c):
+  return source_dir/'details'/(c['id']+'.html') if source_dir else None
+ def consume(c,html):
+  try:return detail(c.copy(),html)
+  except ValueError as e:
+   c['detailVerified']=False
+   print('DETAIL FAILED',c['id'],str(e)[:120],flush=True)
+   return c
+ def collect(c):
+  if not c['detailVerified']:failures.append(c['id'])
+  c=enrich(c,catalog,labels);c['presentInLatestSource']=True;completed.append(c)
+  if len(completed)%50==0:print('Details',len(completed),'/',len(calls),flush=True)
+ if session.page is not None:
+  # Do not open a new browser session for each worker.
+  width=min(workers,4)
+  for start in range(0,len(calls),width):
+   batch=calls[start:start+width]
+   missing=[c for c in batch if not source_dir or not cache_path(c).exists()]
+   bodies=session.browser_details([c['url'] for c in missing])
    for c in batch:
-    if stop.is_set():break
-    try:
-     html=client.get(c['url'],source_dir/'details'/(c['id']+'.html') if source_dir else None)
-     c=detail(c.copy(),html)
-    except IncompletePage:
-     stop.set()
-     raise
-    except Exception as e:
-     c['detailVerified']=False
-     print('DETAIL FAILED',c['id'],type(e).__name__,flush=True)
-    results.append(c)
-  return results
- with ThreadPoolExecutor(max_workers=workers) as ex:
-  for f in as_completed([ex.submit(worker,calls[i::workers]) for i in range(workers)]):
-   for c in f.result():
-    if not c['detailVerified']:failures.append(c['id'])
-    c=enrich(c,catalog,labels);c['presentInLatestSource']=True;completed.append(c)
-   print('Details',len(completed),'/',len(calls),flush=True)
+    path=cache_path(c)
+    if path and path.exists():html=path.read_bytes()
+    else:
+     html=next(bodies)
+     if path:
+      path.parent.mkdir(parents=True,exist_ok=True)
+      path.write_bytes(html)
+    collect(consume(c,html))
+ else:
+  stop=Event()
+  def worker(batch):
+   results=[]
+   with MurSession() as client:
+    for c in batch:
+     if stop.is_set():break
+     try:html=client.get(c['url'],cache_path(c))
+     except Exception:
+      stop.set()
+      raise
+     results.append(consume(c,html))
+   return results
+  with ThreadPoolExecutor(max_workers=workers) as ex:
+   for f in as_completed([ex.submit(worker,calls[i::workers]) for i in range(workers)]):
+    for c in f.result():collect(c)
  if len(completed)!=len(calls) or (calls and len(failures)==len(calls)):
   raise ValueError('Incomplete MUR detail retrieval. Keeping previous index.')
  failures.sort()
