@@ -21,9 +21,24 @@ certificate of equivalence. Sources, provenance and source PDF pages are retaine
 ## Calls and completeness
 
 `scripts/fetch_mur.py` explicitly queries professors, researchers, contracts,
-postdocs, research assignments, grants, PhDs and technologists. The role comes from
-the source category and professor/researcher designation, not incidental words in
-a project description. Each national list count must reconcile before publication.
+postdocs, research assignments, grants, PhDs and technologists. The importer saves the original MUR role in
+`roleSource`. It checks every current and archived record against explicit
+job wording in the title and short description. It ignores common eligibility
+clauses and URLs. The role filter, statistics and full-professor digest use the
+resulting `role`.
+
+- `corrected` requires an unambiguous agreement of both fields in a verified
+  detail. The correction stays within professor ranks or RTD/RTT subtypes.
+- `review` keeps conflicting roles searchable via `roleOptions` and places
+  uncertain professor records in the digest's unclassified list.
+- `consistent` means that explicit wording agrees with the label. `source`
+  means the text does not provide an independent indication of the role.
+
+These heuristics cannot verify an external decree. Always read the official
+university notice. The two conflict filters are available as
+`?roleCheck=corrected` and `?roleCheck=review`.
+
+Each national list count must reconcile before publication.
 All SSDs in mixed calls are retained. Deadline timestamps use Europe/Rome including
 DST; closed source records and records absent from a later list cannot silently
 remain active. Detail failures and per-category counts are visible on the page.
@@ -44,6 +59,13 @@ python services/ateneo-bandi/scripts/fetch_mur.py
 python -m unittest discover -s services/ateneo-bandi/tests -p 'test_*.py'
 node services/ateneo-bandi/tests/app.test.cjs
 ```
+
+HTTP sessions are reused. If a MUR page is missing the expected content, a
+normal browser session renders it and waits for the relevant DOM. Chrome is
+available on the Ubuntu runner. For a local machine without Chrome or Chromium
+run `python -m playwright install chromium`. Missing totals, incomplete lists
+and failed renders abort publication and leave the last successful timestamp
+intact. The monthly MUR catalog request uses the same client.
 
 The daily GitHub workflow updates all three public data files atomically at the
 commit level. Reference catalogs are rebuilt on the first day of each month.

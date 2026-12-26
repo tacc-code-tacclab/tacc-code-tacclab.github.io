@@ -6,6 +6,7 @@ import argparse, csv, json, re
 from datetime import datetime, timezone
 from pathlib import Path
 import requests
+from mur_source import MurSession
 from bs4 import BeautifulSoup
 from openpyxl import load_workbook
 import pdfplumber
@@ -27,7 +28,10 @@ def build(folder):
  for name,url in SOURCES.items():
   p=folder/name
   if not p.exists():
-   r=requests.get(url,timeout=90);r.raise_for_status();p.write_bytes(r.content)
+   if name=='mur-prof.html':
+    with MurSession() as session:p.write_bytes(session.get(url))
+   else:
+    r=requests.get(url,timeout=90);r.raise_for_status();p.write_bytes(r.content)
  soup=BeautifulSoup((folder/'mur-prof.html').read_bytes(),'html.parser')
  def opts(name):return [{'code':o['value'],'name':clean(o.text).split(' - ',1)[-1]} for o in soup.select(f'select[name="{name}"] option') if o['value']!='%']
  groups=opts('idgsd24');old_sc=opts('idsettore')

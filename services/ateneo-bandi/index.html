@@ -11,7 +11,7 @@
     <meta property="og:url" content="https://tacc-code-tacclab.github.io/services/ateneo-bandi/" />
     <link rel="canonical" href="https://tacc-code-tacclab.github.io/services/ateneo-bandi/" />
     <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css?v=4" />
+    <link rel="stylesheet" href="style.css?v=5" />
     <script>
       (() => {
         let saved; try { saved = localStorage.getItem("theme"); } catch {}
@@ -19,8 +19,8 @@
         document.documentElement.dataset.theme = saved || preferred;
       })();
     </script>
-    <script src="search.js?v=3" defer></script>
-    <script src="app.js?v=5" defer></script>
+    <script src="search.js?v=4" defer></script>
+    <script src="app.js?v=6" defer></script>
     <title>Ateneo Bandi — TACC Lab Services</title>
   </head>
   <body>
@@ -81,6 +81,13 @@
           <div class="form-actions">
             <button class="primary" type="submit">Cerca bandi <span>→</span></button>
             <button class="ghost" id="reset-filters" type="button">Azzera filtri</button>
+            <label class="role-check"><span>Controllo del ruolo</span>
+              <select id="roleCheck" name="roleCheck">
+                <option value="">Tutti i bandi</option>
+                <option value="review">Da verificare</option>
+                <option value="corrected">Ruolo corretto sul sito</option>
+              </select>
+            </label>
           </div>
         </form>
         <div class="quick-searches" aria-label="Ricerche di esempio">
@@ -107,7 +114,7 @@
 
         <div class="results-main">
           <div class="results-head">
-            <div><p class="step">03 · VALUTA</p><h2><span id="result-count">0</span> opportunità trovate</h2></div>
+            <div><p class="step">03 · VALUTA</p><h2><span id="result-count">0</span> opportunità <span id="result-agreement">trovate</span></h2></div>
             <p id="result-summary" aria-live="polite">Applica i filtri per iniziare.</p>
           </div>
           <div id="active-filters" class="active-filters" role="group" aria-label="Filtri attivi, clicca per rimuovere"></div>
@@ -125,7 +132,7 @@
         <ol>
           <li><span>01</span><div><h3>Raccogliamo</h3><p>La prima fonte è il portale Bandi del Ministero dell'Università e della Ricerca.</p></div></li>
           <li><span>02</span><div><h3>Normalizziamo</h3><p>Cataloghi MUR/USTAT e ISTAT indipendenti dai bandi. I codici vecchi e nuovi sono collegati mediante l’Allegato B del DM 639/2024; alcune corrispondenze sono uno-a-molti.</p></div></li>
-          <li><span>03</span><div><h3>Verifichi</h3><p>Non sostituiamo il bando: ogni scheda porta alla pagina ufficiale da leggere prima di candidarsi.</p></div></li>
+          <li><span>03</span><div><h3>Confrontiamo i ruoli</h3><p>Se titolo e descrizione indicano lo stesso ruolo e il MUR ne riporta un altro, segnaliamo la correzione. I casi dubbi compaiono tra i ruoli possibili con la dicitura «Ruolo da verificare». Prima di candidarti, controlla il bando dell’ente.</p></div></li>
         </ol>
       </section>
 

@@ -31,6 +31,23 @@ for (const field of ['sector','query']) {
 }
 assert(!engine.matches(genetics,{query:'genetica e astronomia'},now));
 assert(!engine.matches({...mol,role:'Professore associato'},{role:'Professore ordinario'},now));
+const associate = 'Professore associato', full = 'Professore ordinario';
+for (const [source, effective] of [[full, associate],[associate, full]]) {
+ const correction = {...mol,roleSource:source,role:effective,roleCheck:'corrected',title:'Selezione 2026'};
+ assert(engine.matches(correction,{role:effective,roleCheck:'corrected',query:'biologia molecolare'},now));
+ assert(!engine.matches(correction,{role:source},now));
+ assert(!engine.matches(correction,{roleCheck:'review'},now));
+}
+const uncertain = {...mol,role:'Ruolo da verificare',roleSource:associate,roleOptions:[associate,full],roleCheck:'review'};
+for (const role of [full,associate]) {
+ assert(engine.matches(uncertain,{role,roleCheck:'review',status:'active'},now));
+ assert(engine.matches(uncertain,{query:role},now));
+}
+assert(!engine.matches(uncertain,{role:'RTT'},now));
+assert(!engine.matches(uncertain,{roleCheck:'corrected'},now));
+assert(!engine.matches(uncertain,{status:'expired'},now));
+assert(!engine.matches(mol,{roleCheck:'review'},now));
+assert(engine.matches({...uncertain,roleOptions:['RTD-B','RTT']},{role:'RTT / Ricercatore TD'},now));
 assert(!engine.matches(mol,{region:'Lombardia'},now));
 assert(engine.matches(mol,{institution:'UNIPD',city:'Padova',region:'Veneto'},now));
 assert(S.isActive(mol,new Date('2026-09-12T10:59:59Z')));

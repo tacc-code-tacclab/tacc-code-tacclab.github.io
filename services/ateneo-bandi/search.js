@@ -10,6 +10,10 @@
   const isActive = (call, now = new Date()) => call.sourceStatus === 'open' && call.presentInLatestSource !== false && deadline(call) >= now;
   const isExpired = (call, now = new Date()) => deadline(call) < now || call.sourceStatus === 'closed';
   const daysLeft = (call, now = new Date()) => Math.max(0, Math.ceil((deadline(call) - now) / 86400000));
+  const researchRoles = ['RTT','RTD-A','RTD-B','Ricercatore PNRR','RTT / Ricercatore TD'];
+  function rolesForSearch(call) {
+    return call.roleCheck === 'review' && call.roleOptions?.length ? call.roleOptions : [call.role];
+  }
   function create(catalog) {
     const codeMap = new Map();
     const add = (key, value) => { key = compact(key); if (!codeMap.has(key)) codeMap.set(key, []); codeMap.get(key).push(value); };
@@ -47,7 +51,7 @@
     }
     function queryMatch(call, input) {
       if (!input) return true;
-      const haystack = normalize([call.title, call.description, call.institution, call.institutionLabel, call.city, call.region, call.role, call.sector, ...(call.aliases || [])].join(' '));
+      const haystack = normalize([call.title, call.description, call.institution, call.institutionLabel, call.city, call.region, ...rolesForSearch(call), call.sector, ...(call.aliases || [])].join(' '));
       return alternatives(input).some(q => {
         if (codeMap.has(termCode(q))) return sectorMatch(call, q);
         return q.split(/\s+/).every(word => codeMap.has(compact(word)) ? sectorMatch(call, word) : haystack.includes(word));
@@ -55,8 +59,10 @@
     }
     function matches(call, f, now = new Date()) {
       if (!queryMatch(call, f.query) || !sectorMatch(call, f.sector)) return false;
-      if (f.role === 'RTT / Ricercatore TD') { if (!['RTT','RTD-A','RTD-B','Ricercatore PNRR','RTT / Ricercatore TD'].includes(call.role)) return false; }
-      else if (f.role && call.role !== f.role) return false;
+      if (f.roleCheck && call.roleCheck !== f.roleCheck) return false;
+      if (f.role && !rolesForSearch(call).some(role =>
+        f.role === 'RTT / Ricercatore TD' ? researchRoles.includes(role) : role === f.role
+      )) return false;
       const places = call.locations || [{name:call.city,region:call.region,code:call.cityCode}];
       if (f.region && !places.some(p=>normalize(p.region)===normalize(f.region))) return false;
       if (f.city) {

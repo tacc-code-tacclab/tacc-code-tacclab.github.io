@@ -1,0 +1,95 @@
+"""Read the public MUR pages. Keep the same session across normal navigations."""
+import re
+import shutil
+import time
+from contextlib import ExitStack
+from urllib.parse import urlsplit
+
+import requests
+from bs4 import BeautifulSoup
+
+BASE = 'https://bandi.mur.gov.it'
+CLIENT = 'AteneoBandi/2.1 (+https://tacc-code-tacclab.github.io/services/ateneo-bandi/)'
+
+
+class IncompletePage(ValueError):
+    """The portal returned something other than the requested page."""
+
+
+def page_kind(url):
+    path = urlsplit(url).path
+    if '/public/cerca' not in path:
+        return 'detail'
+    return 'list' if '?' in url else 'catalog'
+
+
+SELECTORS = {
+    'catalog': 'select[name="idgsd24"] option',
+    'list': '.result > p, h2.risultato, h2:has-text("Totale bandi aperti")',
+    'detail': 'table tr th:has-text("Titolo"), table tr td:has-text("Titolo")',
+}
+
+
+def has_content(body, kind):
+    # A 200 response may be an intermediate HTML document instead of a list.
+    if kind == 'list':
+        return re.search(rb'trovat[io]\s+[\d.]+\s+band[io]\b|totale bandi aperti|non sono presenti bandi', body, re.I)
+    if kind == 'catalog':
+        return b'idgsd24' in body and b'bb_type_code' in body
+    return b'<table' in body.lower() and b'titolo' in body.lower()
+
+
+class MurSession(ExitStack):
+    """One HTTP session and, only if needed, one browser per worker."""
+    def __init__(self):
+        super().__init__()
+        self.http = self.enter_context(requests.Session())
+        self.http.headers['User-Agent'] = CLIENT
+        self.page = None
+
+    def render(self, url, kind):
+        if self.page is None:
+            from playwright.sync_api import sync_playwright
+            pw = self.enter_context(sync_playwright())
+            # GitHub's Ubuntu runners have Chrome. Also support local Chromium.
+            executable = shutil.which('google-chrome') or shutil.which('chromium')
+            browser = pw.chromium.launch(executable_path=executable, headless=True)
+            self.callback(browser.close)
+            self.page = browser.new_page(locale='it-IT')
+        response = self.page.goto(url, wait_until='domcontentloaded', timeout=45000)
+        if not response or not response.ok:
+            raise IncompletePage(f'MUR {kind}: HTTP {response.status if response else "no response"}')
+        try:
+            self.page.locator(SELECTORS[kind]).first.wait_for(state='attached', timeout=20000)
+        except Exception as exc:
+            raise IncompletePage(f'MUR {kind}: no data after rendering, page title {self.page.title()[:100]!r}') from exc
+        return self.page.content().encode('utf-8')
+
+    def get(self, url, cache=None):
+        if not url.startswith(BASE + '/'):
+            raise ValueError('Unexpected MUR URL')
+        if cache and cache.exists():
+            return cache.read_bytes()
+        kind = page_kind(url)
+        if self.page is None:
+            for attempt in range(3):
+                try:
+                    response = self.http.get(url, timeout=(15, 55))
+                    response.raise_for_status()
+                    body = response.content
+                    break
+                except requests.RequestException as exc:
+                    if attempt == 2 or (exc.response is not None and exc.response.status_code < 500):
+                        raise
+                    time.sleep(2 ** attempt)
+            if not has_content(body, kind):
+                title = BeautifulSoup(body, 'html.parser').title
+                print(f'MUR {kind}: HTTP {response.status_code}, {len(body)} bytes, '
+                      f'title={title.get_text(strip=True)[:100] if title else None!r}. Rendering in Chrome.', flush=True)
+                body = self.render(url, kind)
+        else:
+            body = self.render(url, kind)
+        if cache:
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            cache.write_bytes(body)
+        return body

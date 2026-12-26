@@ -3,7 +3,7 @@
   const state = { calls: [], visible: 12, filtered: [], catalog: null, engine: null };
   const el = id => document.getElementById(id);
   const form = el('filters');
-  const fields = ['query','sector','role','region','city','institution','status','sort'];
+  const fields = ['query','sector','role','region','city','institution','status','roleCheck','sort'];
   const S = window.BandiSearch;
   const storage = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k,v) { try { localStorage.setItem(k,v); return true; } catch { return false; } }, remove(k) { try { localStorage.removeItem(k); } catch {} } };
   const escape = v => String(v || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -34,13 +34,25 @@
     const labels = groups.map(g=>`${g.code} — ${g.name}`);
     return `<p class="sector">${escape(labels.slice(0,3).join(' · '))}</p>${labels.length>3 ? `<details class="sector-details"><summary>Bando multidisciplinare · mostra tutti i ${labels.length} GSD</summary><p>${escape(labels.join(' · '))}</p></details>` : ''}`;
   }
+  function roleNote(c) {
+    const source = c.roleSource ? `Il MUR riporta «${escape(c.roleSource)}». ` : '';
+    if (c.roleCheck === 'corrected') {
+      return `<p class="role-note"><strong>Ruolo corretto sul sito.</strong> ${source}Titolo e descrizione indicano «${escape(c.role)}». Controlla il bando dell’ente.</p>`;
+    }
+    if (c.roleCheck === 'review') {
+      const options = c.roleOptions?.length > 1 ? `La scheda compare sotto più ruoli (${escape(c.roleOptions.join(', '))}). ` : '';
+      return `<p class="role-note review">${source}${options}Verifica il ruolo nel bando dell’ente.</p>`;
+    }
+    return '';
+  }
   function card(c) {
     const active = S.isActive(c), expired = S.isExpired(c), n = S.daysLeft(c);
     const label = active ? (n <= 1 ? 'Scadenza vicina' : `${n} giorni`) : expired ? 'Scaduto / chiuso' : 'Stato da verificare';
     const a = document.createElement('article'); a.className = 'call-card';
     const place = [c.city,c.region].filter(Boolean).join(', ') || 'Sede da verificare nel bando';
-    a.innerHTML = `<div class="call-top"><div class="badges"><span class="badge status ${active?'':'expired'}">${label}</span><span class="badge">${escape(c.role)}</span></div><span class="deadline">Scadenza · ${c.deadlineAt ? formatInstant(c.deadlineAt) : formatDay(c.deadline)} (Italia)</span></div>
+    a.innerHTML = `<div class="call-top"><div class="badges"><span class="badge status ${active?'':'expired'}">${label}</span><span class="badge">${c.roleCheck === 'review' ? 'Ruolo da verificare' : escape(c.role)}</span></div><span class="deadline">Scadenza · ${c.deadlineAt ? formatInstant(c.deadlineAt) : formatDay(c.deadline)} (Italia)</span></div>
       <h3>${escape(c.title)}</h3><div class="call-meta"><span>⌂ ${escape(c.institution)}</span><span>⌖ ${escape(place)}</span><span>Pubblicato ${formatDay(c.published)}</span></div>
+      ${roleNote(c)}
       ${sectorMarkup(c)}
       ${c.aliases?.length ? `<p class="code-aliases">Codici equivalenti: ${escape(c.aliases.filter(x => /\d/.test(x)).join(' · '))}</p>`:''}
       ${c.locationNote ? `<p class="small-text">${escape(c.locationNote)}</p>`:''}
@@ -49,7 +61,7 @@
     return a;
   }
   function filterChips(f) {
-    const labels={query:'Parole chiave',sector:'Disciplina',role:'Ruolo',region:'Regione',city:'Città',institution:'Ateneo',status:'Stato'};
+    const labels={query:'Parole chiave',sector:'Disciplina',role:'Ruolo',region:'Regione',city:'Città',institution:'Ateneo',status:'Stato',roleCheck:'Controllo del ruolo'};
     const wrap=el('active-filters'); wrap.replaceChildren();
     Object.entries(labels).forEach(([key,label])=>{
       if (!f[key] || key==='status' && f.status==='all') return;
@@ -63,6 +75,7 @@
   function emptyState(f) {
     const fragment=el('empty-template').content.cloneNode(true),box=fragment.querySelector('.empty');
     const choices=[];
+    if(f.roleCheck)choices.push({values:{...f,roleCheck:''},label:'Rimuovi il filtro sul controllo del ruolo',explain:'Altri bandi soddisfano i restanti criteri di ricerca.'});
     if(f.role)choices.push({values:{...f,role:''},label:'Mostra gli altri ruoli',explain:`Il filtro «${f.role}» esclude bandi presenti per altri ruoli.`});
     if(f.region||f.city||f.institution)choices.push({values:{...f,region:'',city:'',institution:''},label:'Cerca in tutta Italia',explain:'Con gli stessi argomenti e lo stesso ruolo ci sono risultati fuori dal territorio o dall’ente selezionato.'});
     if(f.query&&f.sector)choices.push({values:{...f,query:''},label:'Cerca solo la disciplina',explain:'Parole chiave e Disciplina sono due filtri cumulativi: il bando deve soddisfarli entrambi.'});
@@ -81,8 +94,14 @@
     if (!state.filtered.length) cards.append(emptyState(f));
     filterChips(f);
     el('result-count').textContent = state.filtered.length;
+    el('result-agreement').textContent = state.filtered.length === 1 ? 'trovata' : 'trovate';
     const active = state.filtered.filter(c => S.isActive(c)).length, expired = state.filtered.filter(c => S.isExpired(c)).length;
-    el('result-summary').textContent = `${active} aperti · ${expired} scaduti/chiusi${state.filtered.length-active-expired ? ` · ${state.filtered.length-active-expired} da verificare`:''}`;
+    const unknown = state.filtered.length-active-expired;
+    const review = state.filtered.filter(c => c.roleCheck === 'review').length;
+    const summary = [`${active} ${active === 1 ? 'aperto' : 'aperti'}`, `${expired} ${expired === 1 ? 'scaduto/chiuso' : 'scaduti/chiusi'}`];
+    if (unknown) summary.push(`${unknown} con stato da verificare`);
+    if (review) summary.push(`${review} con ruolo da verificare`);
+    el('result-summary').textContent = summary.join(' · ');
     el('load-more').hidden = state.visible >= state.filtered.length;
     history.replaceState(null,'',makeQuery(f)+location.hash);
   }

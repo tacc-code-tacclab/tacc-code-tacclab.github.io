@@ -1,8 +1,9 @@
-import importlib.util, unittest, json
+import sys, unittest
 from pathlib import Path
 from datetime import datetime, timezone
 P=Path(__file__).resolve().parents[1]
-spec=importlib.util.spec_from_file_location('fetch_mur',P/'scripts/fetch_mur.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+sys.path.insert(0,str(P/'scripts'))
+import fetch_mur as m
 class ImportTests(unittest.TestCase):
  def fixture(self,name):return (P/'tests/fixtures'/name).read_bytes()
  def test_role_is_explicit(self):

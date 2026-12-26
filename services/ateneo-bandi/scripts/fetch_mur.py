@@ -2,16 +2,17 @@
 Atomic publication only after all eight national result lists reconcile. Detail
 failures remain visible in coverage; they never become an empty successful digest.
 """
-import argparse, hashlib, json, re, time, unicodedata
+import argparse, hashlib, json, re, unicodedata
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from zoneinfo import ZoneInfo
-import requests
+from threading import Event
+from mur_source import BASE, IncompletePage, MurSession
+from role_check import check_role
 from bs4 import BeautifulSoup
 ROOT=Path(__file__).resolve().parents[1]
-BASE='https://bandi.mur.gov.it'
 CATEGORIES={
  'professors':('profcalls','Jobs','jv','Professore'),
  'researchers':('jobs','Jobs','jv','RTT / Ricercatore TD'),
@@ -25,17 +26,6 @@ CODE=re.compile(r'(?<![\w/-])(?:\d{2}/[A-Z]{4}-\d{2}|[A-Z]{4}-\d{2}/[A-Z]|[A-Z]+
 def clean(s):return ' '.join(str(s or '').split())
 def norm(s):return ''.join(c for c in unicodedata.normalize('NFD',clean(s)).casefold() if unicodedata.category(c)!='Mn')
 def canonical(url):return 'https://'+urlsplit(url).netloc+urlsplit(url).path
-
-def get(url,cache=None):
- if cache and cache.exists():return cache.read_bytes()
- for attempt in range(3):
-  try:
-   r=requests.get(url,timeout=(15,55),headers={'User-Agent':'AteneoBandi/2.0 (+https://tacc-code-tacclab.github.io/services/ateneo-bandi/)'});r.raise_for_status()
-   if cache:cache.parent.mkdir(parents=True,exist_ok=True);cache.write_bytes(r.content)
-   return r.content
-  except requests.RequestException:
-   if attempt==2:raise
-   time.sleep(1+attempt)
 
 def parse_deadline(text):
  m=re.search(r'(\d{2})/(\d{2})/(\d{4})(?:\s*-?\s*alle ore\s*(\d{1,2}):(\d{2}))?',text)
@@ -58,11 +48,11 @@ def role_for(kind,role_text):
 
 def parse_list(html,kind,allow_filtered_empty=False):
  soup=BeautifulSoup(html,'html.parser');text=soup.get_text(' ',strip=True)
- count=re.search(r'trovati\s+(\d+)\s+bandi',text,re.I)
- if count:expected=int(count[1])
+ count=re.search(r'\btrovat[io]\s+([\d.]+)\s+band[io]\b',text,re.I)
+ if count:expected=int(count[1].replace('.',''))
  elif re.search(r'Totale bandi aperti:\s*0\b',text):expected=0
- elif allow_filtered_empty and 'Risultato della ricerca bandi' in text and soup.select_one('form select[name=idqualifica]'):expected=0
- else:raise ValueError(kind+': missing count; source format changed')
+ elif allow_filtered_empty and 'Non sono presenti bandi per i criteri di ricerca selezionati' in text and soup.select_one('form select[name=idqualifica]'):expected=0
+ else:raise ValueError(f'{kind}: missing result count, page title {clean(soup.title.text)[:100] if soup.title else None!r}')
  records=[]
  for p in soup.select('.result > p'):
   a=p.select_one('a[href*="/public/"]');em=p.find('em');strong=p.find('strong')
@@ -138,6 +128,10 @@ def active(call,now=None):
  return call.get('sourceStatus')=='open' and bool(call.get('deadlineAt')) and datetime.fromisoformat(call['deadlineAt'])>=(now or datetime.now(timezone.utc)) and call.get('presentInLatestSource',True)
 
 def main(source_dir=None,workers=4):
+ with MurSession() as session:
+  return build_index(session.get,source_dir,workers)
+
+def build_index(get,source_dir=None,workers=4):
  catalog=json.loads((ROOT/'data/catalogs.json').read_text());entities={i['id']:i for i in catalog['institutions']};calls=[];coverage=[]
  source_dir=Path(source_dir) if source_dir else None
  # All list checks finish successfully before any public JSON is replaced.
@@ -168,13 +162,34 @@ def main(source_dir=None,workers=4):
  citymap={norm(n):c for c in catalog['cities'] for n in [c['name']]+c['aliases'] if n};catalog['_cities']=citymap
  old=json.loads((ROOT/'data/calls.json').read_text()) if (ROOT/'data/calls.json').exists() else {'calls':[]}
  failures=[];completed=[]
- def worker(c):
-  try:return detail(c,get(c['url'],source_dir/'details'/(c['id']+'.html') if source_dir else None))
-  except Exception as e:c['detailVerified']=False;failures.append(c['id']);print('DETAIL FAILED',c['id'],type(e).__name__,flush=True);return c
+ # Limit browser/session lifetime to one worker. Stop on a failed render rather
+ # than requesting hundreds of copies of an intermediate page.
+ stop=Event()
+ def worker(batch):
+  results=[]
+  with MurSession() as client:
+   for c in batch:
+    if stop.is_set():break
+    try:
+     html=client.get(c['url'],source_dir/'details'/(c['id']+'.html') if source_dir else None)
+     c=detail(c.copy(),html)
+    except IncompletePage:
+     stop.set()
+     raise
+    except Exception as e:
+     c['detailVerified']=False
+     print('DETAIL FAILED',c['id'],type(e).__name__,flush=True)
+    results.append(c)
+  return results
  with ThreadPoolExecutor(max_workers=workers) as ex:
-  for f in as_completed([ex.submit(worker,c) for c in calls]):
-   c=enrich(f.result(),catalog,labels);c['presentInLatestSource']=True;completed.append(c)
-   if len(completed)%50==0:print('Details',len(completed),'/',len(calls),flush=True)
+  for f in as_completed([ex.submit(worker,calls[i::workers]) for i in range(workers)]):
+   for c in f.result():
+    if not c['detailVerified']:failures.append(c['id'])
+    c=enrich(c,catalog,labels);c['presentInLatestSource']=True;completed.append(c)
+   print('Details',len(completed),'/',len(calls),flush=True)
+ if len(completed)!=len(calls) or (calls and len(failures)==len(calls)):
+  raise ValueError('Incomplete MUR detail retrieval. Keeping previous index.')
+ failures.sort()
  urls={c['url'] for c in completed};now=datetime.now(timezone.utc)
  for c in old['calls']:
   if canonical(c['url']) in urls:continue
@@ -189,11 +204,14 @@ def main(source_dir=None,workers=4):
   c['sourceStatus']='closed' if datetime.fromisoformat(c['deadlineAt'])<now else 'unconfirmed'
   c['codes']=sorted(set(c.get('codes',[])+CODE.findall(' '.join([c.get('sector',''),c.get('sectorCode',''),c.get('gsd','')]))))
   completed.append(enrich(c,catalog,labels));urls.add(canonical(c['url']))
+ for c in completed:check_role(c)
+ for status in ('corrected','review'):
+  print('Role',status,sorted(c['id'] for c in completed if c.get('presentInLatestSource') and c['roleCheck']==status),flush=True)
  updated=now.isoformat()
  data={'schemaVersion':2,'updatedAt':updated,'coverage':coverage,'detailFailures':failures,'coverageNote':f'Tutte le 8 categorie nazionali MUR controllate. {len(calls)} schede nelle liste aperte; {len(failures)} dettagli non verificati. L’archivio conserva i bandi già acquisiti, non tutto lo storico MUR. Sono esclusi i bandi pubblicati solo sui siti degli enti.','calls':sorted(completed,key=lambda c:(c['deadline'],c['id']))}
  prof=[c for c in completed if c['category']=='professors' and c.get('presentInLatestSource')]
  targets=[c for c in prof if c['role']=='Professore ordinario' and active(c,now) and (set(c.get('sectorCodes',[])) & {'BIOS-08/A','BIOS-14/A'} or set(c.get('groupCodes',[])) & {'05/BIOS-08','05/BIOS-14'})]
- uncertain=[c['id'] for c in prof if not c.get('detailVerified') or not c.get('codes') or c['role']=='Professore · fascia da verificare']
+ uncertain=[c['id'] for c in prof if not c.get('detailVerified') or not c.get('codes') or c['roleCheck']=='review']
  digest={'updatedAt':updated,'scope':'Italia; chiamate dei professori MUR; prima fascia; biologia molecolare oppure genetica','source':next(c for c in coverage if c['category']=='professors'),'status':'incomplete' if uncertain else 'verified','unclassified':uncertain,'calls':targets,'coverageNote':'Ricerca nazionale MUR senza restrizioni di ateneo. Verificare documenti, rettifiche e riserve nei bandi originali; non certifica la completezza dei siti di ateneo.'}
  del catalog['_cities']
  for name,obj in [('calls.json',data),('catalogs.json',catalog),('professor-watch.json',digest)]:
