@@ -2,7 +2,7 @@
 Atomic publication only after all eight national result lists reconcile. Detail
 failures remain visible in coverage; they never become an empty successful digest.
 """
-import argparse, hashlib, json, re, unicodedata
+import argparse, hashlib, json, re, time, unicodedata
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
@@ -143,15 +143,14 @@ def compatible(c,previous):
 
 def due_for_detail(c,previous,now):
  if not compatible(c,previous) or not previous.get('detailVerified'):return True
- # Revalidate professors on every daily run. Stagger unchanged non-professor
- # calls over a few days. All eight lists, titles, codes and deadlines are new.
- if c['category']=='professors' or previous.get('roleCheck') in ('review','corrected'):return True
- # Refresh at least every other calendar day, split by ID to distribute load.
  zone=ZoneInfo('Europe/Rome')
  today=now.astimezone(zone).date()
  last=datetime.fromisoformat(previous['checkedAt']).astimezone(zone).date()
  if last==today:return False
- return (today-last).days>=2 or int(c['id'].rsplit('-',1)[-1])%2==today.toordinal()%2
+ # Lists are always new. Check unchanged professors and flagged roles daily.
+ if c['category']=='professors' or previous.get('roleCheck') in ('review','corrected'):return True
+ # Distribute the other unchanged detail checks across three calendar days.
+ return (today-last).days>=3 or int(c['id'].rsplit('-',1)[-1])%3==today.toordinal()%3
 
 def reuse_detail(c,previous,failed=False):
  if compatible(c,previous):
@@ -169,6 +168,7 @@ def main(source_dir=None,workers=4):
 
 def build_index(session,source_dir=None,workers=4):
  if workers < 1:raise ValueError('At least one worker is required')
+ started=time.monotonic()
  get=session.get
  catalog=json.loads((ROOT/'data/catalogs.json').read_text());entities={i['id']:i for i in catalog['institutions']};calls=[];coverage=[]
  source_dir=Path(source_dir) if source_dir else None
@@ -221,43 +221,48 @@ def build_index(session,source_dir=None,workers=4):
   prior=previous.get(c['id'])
   if source_dir or due_for_detail(c,prior,now):pending.append(c)
   else:collect(reuse_detail(c,prior))
- pending.sort(key=lambda c:(compatible(c,previous.get(c['id'])), c['category']!='professors'))
+ # A deferred recheck will therefore have priority over newer cached details.
+ pending.sort(key=lambda c:(compatible(c,previous.get(c['id'])), c['category']!='professors',previous.get(c['id'],{}).get('checkedAt') or ''))
  print('Details to fetch',len(pending),'unchanged reused',len(completed),flush=True)
  if session.page is not None:
-  width=min(workers,2)
-  def batches(rows):
-   for start in range(0,len(rows),width):
-    batch=rows[start:start+width]
-    missing=[c for c in batch if not source_dir or not cache_path(c).exists()]
-    bodies=session.browser_details([c['url'] for c in missing])
-    for c in batch:
-     path=cache_path(c)
-     if path and path.exists():html=path.read_bytes()
-     else:
-      html=next(bodies)
-      if html and path:
-       path.parent.mkdir(parents=True,exist_ok=True)
-       path.write_bytes(html)
-     yield c,html
+  # Give MUR time to finish serving the 12 national and subtype lists.
+  # Keep a time reserve below the Actions job timeout for publishing data.
+  next_request=started+70
+  def read_one(c):
+   nonlocal next_request
+   path=cache_path(c)
+   if path and path.exists():return path.read_bytes()
+   wait=next_request-time.monotonic()
+   if wait>0:time.sleep(wait)
+   next_request=time.monotonic()+4.5
+   html=next(session.browser_details([c['url']]))
+   if html and path:
+    path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_bytes(html)
+   return html
   retry=[]
   consecutive=0
-  for c,html in batches(pending):
+  for c in pending:
+   if time.monotonic()-started>28*60:break
+   html=read_one(c)
    if html:
     collect(consume(c,html))
     consecutive=0
    else:
     retry.append(c)
     consecutive+=1
-    if consecutive>=6:
-     print('Pausing detail requests after consecutive failures',flush=True)
-     break
-  if consecutive>=6:
-   done={c['id'] for c in completed}
-   for c in pending:
-    if c['id'] not in done:collect(reuse_detail(c,previous.get(c['id']),failed=True))
-  elif retry:
+    if consecutive==2:
+     print('Pausing after two consecutive timeouts',flush=True)
+     next_request=time.monotonic()+60
+    if consecutive>=4:break
+  if retry and consecutive<4:
    print('Retrying',len(retry),'individual detail pages',flush=True)
-   for c,html in batches(retry):collect(consume(c,html))
+   for c in retry:
+    if time.monotonic()-started>28*60:break
+    collect(consume(c,read_one(c)))
+  done={c['id'] for c in completed}
+  for c in pending:
+   if c['id'] not in done:collect(reuse_detail(c,previous.get(c['id']),failed=True))
  else:
   stop=Event()
   def worker(batch):

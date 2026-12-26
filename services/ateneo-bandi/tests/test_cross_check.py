@@ -76,7 +76,8 @@ class DetailTests(unittest.TestCase):
                              detailVerified=True, sourceCity='Padova')
 
     def test_isolated_failure_keeps_prior_detail_and_timestamp(self):
-        self.assertTrue(due_for_detail(self.row, self.previous, self.now))
+        self.assertFalse(due_for_detail(self.row, self.previous, self.now))
+        self.assertTrue(due_for_detail(self.row, self.previous, self.now + timedelta(days=1)))
         cached = reuse_detail(self.row.copy(), self.previous, failed=True)
         self.assertFalse(cached['detailVerified'])
         self.assertTrue(cached['detailFromCache'])
@@ -95,8 +96,8 @@ class DetailTests(unittest.TestCase):
         current = dict(self.row, id='contracts-1', category='contracts', role='Contratto di ricerca')
         previous = dict(self.previous, roleSource=current['role'])
         self.assertFalse(due_for_detail(current, previous, self.now))
-        self.assertTrue(due_for_detail(current, previous, self.now + timedelta(days=2)))
-        self.assertTrue(due_for_detail(current, dict(previous, roleCheck='review'), self.now))
+        self.assertTrue(due_for_detail(current, previous, self.now + timedelta(days=3)))
+        self.assertTrue(due_for_detail(current, dict(previous, roleCheck='review'), self.now + timedelta(days=1)))
         self.assertTrue(due_for_detail(current, None, self.now))
 
 
