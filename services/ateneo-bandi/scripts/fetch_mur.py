@@ -54,7 +54,10 @@ def parse_list(html,kind,allow_filtered_empty=False):
  elif allow_filtered_empty and 'Non sono presenti bandi per i criteri di ricerca selezionati' in text and soup.select_one('form select[name=idqualifica]'):expected=0
  else:raise ValueError(f'{kind}: missing result count, page title {clean(soup.title.text)[:100] if soup.title else None!r}')
  records=[]
- for p in soup.select('.result > p'):
+ # The MUR paginator copies the visible page (up to 10 rows) into
+ # #Searchresult. Only #hiddenresult holds the complete, unduplicated list.
+ listing=soup.select_one('#hiddenresult') or soup
+ for p in listing.select('.result > p'):
   a=p.select_one('a[href*="/public/"]');em=p.find('em');strong=p.find('strong')
   if not a or not em or not strong:raise ValueError(kind+': malformed result')
   url=canonical(urljoin(BASE,a['href']));raw_role=a.find('i');role=role_for(kind,raw_role.text if raw_role else '')

@@ -77,6 +77,14 @@ class SourceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 parse_list(session.get(url), 'professors')
 
+    def test_pagination_mirror_is_not_an_additional_call(self):
+        fixture = (Path(__file__).parent / 'fixtures' / 'professors.html').read_text()
+        header, entries = fixture.split('</h2>')
+        page = header + '</h2><div id="Searchresult">' + entries + '</div><div id="hiddenresult">' + entries + '</div>'
+        self.assertEqual(len(parse_list(page, 'professors')[0]), 1)
+        with self.assertRaises(ValueError):
+            parse_list(page.replace('trovati 1', 'trovati 2'), 'professors')
+
     def test_filtered_zero_needs_explicit_confirmation(self):
         html = '<form><select name="idqualifica"></select></form><h2>Risultato della ricerca bandi</h2>'
         with self.assertRaises(ValueError):
