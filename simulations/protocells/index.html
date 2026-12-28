@@ -90,21 +90,21 @@ const T={
 const DEF=[
  ['SPF',1,60,1,10,0,'g_run',['Speed (steps per picture)','More steps per picture: faster time, heavier for the computer.'],['Velocità (passi per immagine)','Più passi per immagine: il tempo corre di più ma il computer fatica di più.']],
  ['NL',100,1500,50,600,1,'g_world',['Number of lipids','More lipids allow larger membranes. Above 1000 the page gets slow.'],['Numero di lipidi','Più lipidi permettono membrane più grandi. Sopra 1000 la pagina rallenta.']],
- ['NN',0,400,10,120,1,'g_world',['Number of nucleotides','Free monomers at the start.'],['Numero di nucleotidi','Monomeri liberi all\'inizio.']],
- ['L',16,40,1,26,1,'g_world',['Side of the box','A smaller box is more crowded: things meet sooner.'],['Lato della scatola','Una scatola più piccola è più affollata: le cose si incontrano prima.']],
+ ['NN',0,400,10,200,1,'g_world',['Number of nucleotides','Free monomers at the start.'],['Numero di nucleotidi','Monomeri liberi all\'inizio.']],
+ ['L',16,40,1,24,1,'g_world',['Side of the box','A smaller box is more crowded: things meet sooner.'],['Lato della scatola','Una scatola più piccola è più affollata: le cose si incontrano prima.']],
  ['NTEMPL',0,6,1,2,1,'g_world',['Ready-made chains at the start','Chains of 8 nucleotides with random bases, placed by hand to test whether a chain helps new chains form. Set 0 for none.'],['Catene già pronte all\'inizio','Catene di 8 nucleotidi con basi a caso messe a mano per provare se una catena aiuta a formarne altre. Metti 0 per non averne.']],
  ['ETT',0,2,0.05,1.0,0,'g_lip',['Tail attraction','How strongly tails avoid water. At 0 lipids stay dispersed; around 1 they form fluid layers; higher makes stiff lumps.'],['Attrazione fra le code','Quanto le code evitano l\'acqua. A 0 i lipidi restano dispersi; intorno a 1 formano strati fluidi; più in alto grumi rigidi.']],
- ['W',0.8,2,0.1,1.6,0,'g_lip',['Range of the tail attraction','A longer range gives more fluid, flatter layers.'],['Raggio dell\'attrazione fra le code','Un raggio più lungo dà strati più fluidi e più piatti.']],
- ['EBP',0,5,0.1,2.5,0,'g_nuc',['Attraction between paired bases','At 0 bases ignore each other. Too high and pairs never let go.'],['Attrazione fra basi appaiate','A 0 le basi si ignorano. Troppo alta e le coppie non si lasciano più.']],
+ ['W',0.8,2,0.1,1.2,0,'g_lip',['Range of the tail attraction','A longer range gives more fluid, flatter layers.'],['Raggio dell\'attrazione fra le code','Un raggio più lungo dà strati più fluidi e più piatti.']],
+ ['EBP',0,8,0.1,5,0,'g_nuc',['Attraction between paired bases','At 0 bases ignore each other. Too high and pairs never let go.'],['Attrazione fra basi appaiate','A 0 le basi si ignorano. Troppo alta e le coppie non si lasciano più.']],
  ['KPP',0,15,0.5,5,0,'g_nuc',['Repulsion between phosphates','Phosphates carry the same charge and push each other away.'],['Repulsione fra fosfati','I fosfati hanno la stessa carica e si respingono.']],
- ['TAUB',1,500,1,50,0,'g_nuc',['Contact time needed to join','How long a sugar and a phosphate must stay together before they can join (in checks, one every 10 steps). Longer times make chance joins rare.'],['Tempo di contatto per unirsi','Quanto a lungo uno zucchero e un fosfato devono restare vicini prima di potersi unire (in controlli, uno ogni 10 passi). Tempi lunghi rendono rare le unioni per caso.']],
+ ['TAUB',1,500,1,10,0,'g_nuc',['Contact time needed to join','How long a sugar and a phosphate must stay together before they can join (in checks, one every 10 steps). Longer times make chance joins rare.'],['Tempo di contatto per unirsi','Quanto a lungo uno zucchero e un fosfato devono restare vicini prima di potersi unire (in controlli, uno ogni 10 passi). Tempi lunghi rendono rare le unioni per caso.']],
  ['KON',0,1,0.01,0.2,0,'g_nuc',['Chance of joining at each check','Once the contact has lasted long enough.'],['Probabilità di unirsi a ogni controllo','Dopo che il contatto è durato abbastanza.']],
  ['KOFF',0,0.002,0.00001,0.00001,0,'g_nuc',['Chance that a joined pair breaks','Per check. At 0 chains never break.'],['Probabilità che un legame si rompa','Per controllo. A 0 le catene non si rompono mai.']],
  ['DELTA',0,0.0005,0.000005,0,0,'g_nuc',['Supply of fresh nucleotides','Chance per step that a nucleotide is removed and put back alone. At 0 the world is closed.'],['Rifornimento di nucleotidi freschi','Probabilità per passo che un nucleotide sia tolto e rimesso da solo. A 0 il mondo è chiuso.']]
 ];
 const P={SEED:(Math.random()*2**31)|0,START:'dispersed'}; for(const d of DEF) P[d[0]]=d[4];
-try{const s=JSON.parse(localStorage.getItem('protocells-settings')||'null'); if(s) for(const d of DEF) if(typeof s[d[0]]==='number') P[d[0]]=Math.min(d[2],Math.max(d[1],s[d[0]])); if(s&&s.START) P.START=s.START;}catch(e){}
-function save(){try{localStorage.setItem('protocells-settings',JSON.stringify(P));}catch(e){}}
+try{const s=JSON.parse(localStorage.getItem('protocells-settings-2')||'null'); if(s) for(const d of DEF) if(typeof s[d[0]]==='number') P[d[0]]=Math.min(d[2],Math.max(d[1],s[d[0]])); if(s&&s.START) P.START=s.START;}catch(e){}
+function save(){try{localStorage.setItem('protocells-settings-2',JSON.stringify(P));}catch(e){}}
 // ---- physics (same laws as the server program, smaller world)
 const C={KREP:100,DT:0.001},KS=40,KBEND=10,KCH=5,RPP=2.0,WB=0.6,RBOND=1.3,RPAIR=1.4,RCL=1.5,NB=4096;
 function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -145,7 +145,7 @@ class Sim{
      if(ty===0&&r2>=1)continue;const mj=j<o?(j/3|0):NL+((j-o)/3|0);if(mj===mol)continue;const f=tab[ty*NB+(r2*inv|0)];ax-=f*dx;ay-=f*dy;az-=f*dz;fx[j]+=f*dx;fy[j]+=f*dy;fz[j]+=f*dz;}}
    fx[i]+=ax;fy[i]+=ay;fz[i]+=az;}
   for(let m=0;m<NL;m++){this.spring(3*m,3*m+1,1,KS);this.spring(3*m+1,3*m+2,1,KS);this.spring(3*m,3*m+2,2,KBEND)}
-  for(let q=0;q<NN;q++){const i=o+3*q;this.spring(i,i+1,1,KS);this.spring(i+1,i+2,1,KS);if(nxt[q]>=0){const j=o+3*nxt[q];this.spring(i+1,j,1,KS);this.spring(i+1,j+1,2,KCH)}}
+  for(let q=0;q<NN;q++){const i=o+3*q;this.spring(i,i+1,1,KS);this.spring(i+1,i+2,1,KS);this.spring(i,i+2,1.41421356,20);if(nxt[q]>=0){const j=o+3*nxt[q];this.spring(i+1,j,1,KS);this.spring(i+1,j+1,2,KCH)}}
   for(let i=0;i<n;i++){let u1=u(),u2=u();if(u1<1e-300)u1=1e-300;let r=Math.sqrt(-2*Math.log(u1));const ga=r*Math.cos(2*Math.PI*u2),gb=r*Math.sin(2*Math.PI*u2);u1=u();u2=u();if(u1<1e-300)u1=1e-300;r=Math.sqrt(-2*Math.log(u1));const gc=r*Math.cos(2*Math.PI*u2);
    let v=(x[i]+DT*fx[i]+SQ*ga)%L;x[i]=v<0?v+L:v;v=(y[i]+DT*fy[i]+SQ*gb)%L;y[i]=v<0?v+L:v;v=(z[i]+DT*fz[i]+SQ*gc)%L;z[i]=v<0?v+L:v;}
   const st=++this.step;
