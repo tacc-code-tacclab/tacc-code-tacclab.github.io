@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protocells: lipids, nucleotides and Brownian motion</title>
+<meta name="description" content="A live 3D world of lipid-like and nucleotide-like particles with Brownian motion and no copying rule.">
+<style>
+:root{--bg:#0a1620;--panel:#101f2c;--line:#22384a;--ink:#e8f0f5;--dim:#9db3c2;--acc:#5fd0a8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:var(--acc)}header{padding:18px 22px 6px;max-width:1500px;margin:auto}h1{margin:0 0 4px;font-size:26px}h2{font-size:18px;margin:22px 0 6px}
+.sub{color:var(--dim);max-width:900px}.top{display:flex;gap:14px;font-size:14px;margin-bottom:8px;flex-wrap:wrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;max-width:1500px;margin:auto;padding:8px 22px}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}}
+#stage{position:relative;background:#06101a;border:1px solid var(--line);border-radius:10px;min-height:560px;overflow:hidden}
+#view{width:100%;height:100%;min-height:560px;display:block}
+#read{position:absolute;left:10px;top:10px;background:rgba(8,18,28,.82);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;min-width:230px;pointer-events:none}
+#read b{color:var(--acc)}#legend{position:absolute;left:10px;bottom:10px;background:rgba(8,18,28,.82);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px;display:flex;gap:10px;flex-wrap:wrap;max-width:92%}
+.sw{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+#panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;max-height:860px;overflow:auto}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}button{background:#17303f;color:var(--ink);border:1px solid #2f5166;border-radius:7px;padding:7px 11px;font:inherit;cursor:pointer}
+button:hover{background:#1d3d50}button.main{background:#1f6b55;border-color:#2f9c7c}
+.grp{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.grp h3{margin:0 0 6px;font-size:14px;color:var(--acc);text-transform:uppercase;letter-spacing:.04em}
+.row{margin:7px 0}.row label{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}.row output{color:var(--acc);font-variant-numeric:tabular-nums}
+.row input[type=range]{width:100%}.row small{display:block;color:var(--dim);font-size:12px;line-height:1.35}
+.tag{font-size:11px;color:#f0c46a;border:1px solid #6b5a2a;border-radius:4px;padding:0 4px;margin-left:4px}
+.chk{display:flex;gap:12px;flex-wrap:wrap;font-size:13.5px}.chk label{display:flex;gap:5px;align-items:center}
+select{background:#17303f;color:var(--ink);border:1px solid #2f5166;border-radius:6px;padding:4px 6px;font:inherit}
+.notes{max-width:1500px;margin:auto;padding:4px 22px 40px}.notes p,.notes li{max-width:980px;color:#d5e1e9}.warn{border-left:3px solid #f0c46a;padding:6px 12px;background:#14222e;max-width:980px}
+#chains{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#d5e1e9;white-space:pre-wrap;max-height:120px;overflow:auto;margin-top:4px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <div class="top"><a href="../" id="back"></a><a href="it.html" id="other"></a></div>
+  <h1 id="h1"></h1>
+  <p class="sub" id="sub"></p>
+</header>
+<main class="layout">
+  <section id="stage"><canvas id="view"></canvas><div id="read"></div><div id="legend"></div></section>
+  <aside id="panel">
+    <div class="btns"><button class="main" id="play"></button><button id="restart"></button><button id="newseed"></button><button id="export"></button></div>
+    <div id="controls"></div>
+    <div class="grp"><h3 id="hchains"></h3><div id="chains"></div></div>
+  </aside>
+</main>
+<section class="notes" id="notes"></section>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const LANG='en';
+const T={
+ en:{h1:'Protocells: lipids, nucleotides and Brownian motion',sub:'Molecules with a water-loving head and a water-avoiding tail move at random in a liquid, together with small three-part monomers that resemble nucleotides. Nothing tells them to form a cell or to copy anything. Watch what appears by itself.',
+  back:'← All simulations',other:'Versione italiana',play:'▶ Play',pause:'❚❚ Pause',restart:'Restart',newseed:'New random start',export:'Export log',
+  g_run:'Run',g_world:'World (applies at restart)',g_lip:'Lipids',g_nuc:'Nucleotides',g_view:'View',chains:'Chains present (base sequences)',nochains:'none yet',tag:'restart',
+  r_time:'Time',r_steps:'steps',r_clusters:'Lipid aggregates (20 or more)',r_big:'Largest aggregate',r_chains:'Chains',r_long:'Longest chain',r_formed:'Bonds formed',r_templ:'of which on a template',r_broken:'Bonds broken',r_fps:'Steps per second',
+  l_head:'lipid head',l_tail:'lipid tail',l_p:'phosphate',l_s:'sugar',l_b:'bases (green pairs with pink, orange with cyan)',
+  v_head:'heads',v_tail:'tails',v_nuc:'nucleotides',v_slice:'slice through the middle',v_box:'box',
+  s_dispersed:'dispersed at random',s_sheet:'one flat double layer',s_sphere:'one closed vesicle',
+  notes:`<h2>What you are looking at</h2>
+<p>A cube of liquid with periodic walls: what leaves on one side comes back on the other. The liquid itself is not drawn. Its effect is the random (Brownian) motion of every bead and the fact that tails avoid water, which here is an attraction between tails.</p>
+<ul><li><b>Lipids</b> are three beads in a row: one head and two tail beads.</li><li><b>Nucleotides</b> are three beads: a phosphate, a sugar and a base of four possible kinds.</li></ul>
+<h2>What is not in the rules</h2>
+<p>No rule forms a membrane, closes a vesicle, puts nucleotides inside, copies a chain or rewards a copy. If any of these happens, it comes from the forces and from chance.</p>
+<h2>What is in the rules, chosen by us</h2>
+<div class="warn"><ul><li><b>Pairs of bases.</b> Green attracts pink and orange attracts cyan, weakly, like the pairs of real bases.</li><li><b>How a chain grows.</b> The sugar of one nucleotide and the phosphate of another join only after they have stayed in contact for a set time. A joined pair can break again.</li><li><b>Supply.</b> If you turn it on, nucleotides are taken away at random and put back alone, as fresh material.</li></ul><p>None of these says "copy". Together they make a template possible, and whether one works is what the experiment asks.</p></div>
+<h2>How to use it</h2>
+<ul><li><b>Speed</b> sets how many steps are computed for each picture. If the picture stutters, lower it.</li><li>Sliders marked <span class="tag">restart</span> change the world and act when you press Restart. The others act at once.</li><li>Starting from dispersed lipids, small aggregates form in seconds. A closed vesicle needs many lipids and a long time. To see one quickly choose the start "one flat double layer" with 900 lipids or more: the sheet curls and may close.</li><li><b>Slice</b> shows only a thin layer through the middle, to look inside.</li><li><b>Export log</b> saves the settings, the counts over time, every bond that formed and the chains present.</li></ul>
+<p>This page is the small version of a study that runs on a server with more molecules and many repeated worlds. One world on a screen is an illustration and proves nothing by itself. An idea of Cristian Taccioli.</p>`},
+ it:{h1:'Protocellule: lipidi, nucleotidi e moto browniano',sub:'Molecole con una testa che ama l\'acqua e una coda che la evita si muovono a caso in un liquido, insieme a piccoli monomeri in tre parti che somigliano ai nucleotidi. Nessuna regola dice loro di formare una cella o di copiare qualcosa. Guarda che cosa compare da solo.',
+  back:'← Tutte le simulazioni',other:'English version',play:'▶ Avvia',pause:'❚❚ Pausa',restart:'Ricomincia',newseed:'Nuovo inizio a caso',export:'Esporta il log',
+  g_run:'Esecuzione',g_world:'Mondo (vale da quando ricominci)',g_lip:'Lipidi',g_nuc:'Nucleotidi',g_view:'Vista',chains:'Catene presenti (sequenze di basi)',nochains:'ancora nessuna',tag:'ricomincia',
+  r_time:'Tempo',r_steps:'passi',r_clusters:'Aggregati di lipidi (20 o più)',r_big:'Aggregato più grande',r_chains:'Catene',r_long:'Catena più lunga',r_formed:'Legami formati',r_templ:'di cui su uno stampo',r_broken:'Legami rotti',r_fps:'Passi al secondo',
+  l_head:'testa del lipide',l_tail:'coda del lipide',l_p:'fosfato',l_s:'zucchero',l_b:'basi (verde si appaia con rosa e arancio con azzurro)',
+  v_head:'teste',v_tail:'code',v_nuc:'nucleotidi',v_slice:'fetta nel mezzo',v_box:'scatola',
+  s_dispersed:'dispersi a caso',s_sheet:'un doppio strato piatto',s_sphere:'una vescicola chiusa',
+  notes:`<h2>Che cosa stai guardando</h2>
+<p>Un cubo di liquido con pareti periodiche: quello che esce da un lato rientra dall'altro. Il liquido non è disegnato. Il suo effetto è il moto casuale (browniano) di ogni pallina e il fatto che le code evitano l'acqua: qui è un'attrazione fra le code.</p>
+<ul><li>I <b>lipidi</b> sono tre palline in fila: una testa e due palline di coda.</li><li>I <b>nucleotidi</b> sono tre palline: un fosfato, uno zucchero e una base di quattro tipi possibili.</li></ul>
+<h2>Che cosa non c'è nelle regole</h2>
+<p>Nessuna regola forma una membrana, chiude una vescicola, mette dentro i nucleotidi, copia una catena o premia una copia. Se una di queste cose succede viene dalle forze e dal caso.</p>
+<h2>Che cosa c'è nelle regole per nostra scelta</h2>
+<div class="warn"><ul><li><b>Coppie di basi.</b> Il verde attrae il rosa e l'arancio attrae l'azzurro, debolmente, come le coppie delle basi vere.</li><li><b>Come cresce una catena.</b> Lo zucchero di un nucleotide e il fosfato di un altro si uniscono solo dopo essere rimasti a contatto per un tempo fissato. Una coppia unita può rompersi di nuovo.</li><li><b>Rifornimento.</b> Se lo accendi i nucleotidi vengono tolti a caso e rimessi da soli come materiale fresco.</li></ul><p>Nessuna di queste regole dice "copia". Insieme rendono possibile uno stampo: se funziona davvero è la domanda dell'esperimento.</p></div>
+<h2>Come si usa</h2>
+<ul><li><b>Velocità</b> decide quanti passi si calcolano per ogni immagine. Se l'immagine va a scatti abbassala.</li><li>I cursori con l'etichetta <span class="tag">ricomincia</span> cambiano il mondo e valgono quando premi Ricomincia. Gli altri agiscono subito.</li><li>Partendo da lipidi dispersi si formano piccoli aggregati in pochi secondi. Una vescicola chiusa richiede molti lipidi e molto tempo. Per vederne una in fretta scegli l'inizio "un doppio strato piatto" con 900 lipidi o più: il foglio si incurva e può chiudersi.</li><li><b>Fetta</b> mostra solo uno strato sottile nel mezzo per guardare dentro.</li><li><b>Esporta il log</b> salva i settaggi, i conteggi nel tempo, ogni legame che si è formato e le catene presenti.</li></ul>
+<p>Questa pagina è la versione piccola di uno studio che gira su un server con più molecole e molti mondi ripetuti. Un mondo solo su uno schermo è un'illustrazione e da solo non dimostra nulla. Un'idea di Cristian Taccioli.</p>`}
+}[LANG];
+// ---- parameters: key, min, max, step, default, restart?, group, [en label, en help], [it label, it help]
+const DEF=[
+ ['SPF',1,60,1,10,0,'g_run',['Speed (steps per picture)','More steps per picture: faster time, heavier for the computer.'],['Velocità (passi per immagine)','Più passi per immagine: il tempo corre di più ma il computer fatica di più.']],
+ ['NL',100,1500,50,600,1,'g_world',['Number of lipids','More lipids allow larger membranes. Above 1000 the page gets slow.'],['Numero di lipidi','Più lipidi permettono membrane più grandi. Sopra 1000 la pagina rallenta.']],
+ ['NN',0,400,10,120,1,'g_world',['Number of nucleotides','Free monomers at the start.'],['Numero di nucleotidi','Monomeri liberi all\'inizio.']],
+ ['L',16,40,1,26,1,'g_world',['Side of the box','A smaller box is more crowded: things meet sooner.'],['Lato della scatola','Una scatola più piccola è più affollata: le cose si incontrano prima.']],
+ ['NTEMPL',0,6,1,2,1,'g_world',['Ready-made chains at the start','Chains of 8 nucleotides with random bases, placed by hand to test whether a chain helps new chains form. Set 0 for none.'],['Catene già pronte all\'inizio','Catene di 8 nucleotidi con basi a caso messe a mano per provare se una catena aiuta a formarne altre. Metti 0 per non averne.']],
+ ['ETT',0,2,0.05,1.0,0,'g_lip',['Tail attraction','How strongly tails avoid water. At 0 lipids stay dispersed; around 1 they form fluid layers; higher makes stiff lumps.'],['Attrazione fra le code','Quanto le code evitano l\'acqua. A 0 i lipidi restano dispersi; intorno a 1 formano strati fluidi; più in alto grumi rigidi.']],
+ ['W',0.8,2,0.1,1.6,0,'g_lip',['Range of the tail attraction','A longer range gives more fluid, flatter layers.'],['Raggio dell\'attrazione fra le code','Un raggio più lungo dà strati più fluidi e più piatti.']],
+ ['EBP',0,5,0.1,2.5,0,'g_nuc',['Attraction between paired bases','At 0 bases ignore each other. Too high and pairs never let go.'],['Attrazione fra basi appaiate','A 0 le basi si ignorano. Troppo alta e le coppie non si lasciano più.']],
+ ['KPP',0,15,0.5,5,0,'g_nuc',['Repulsion between phosphates','Phosphates carry the same charge and push each other away.'],['Repulsione fra fosfati','I fosfati hanno la stessa carica e si respingono.']],
+ ['TAUB',1,500,1,50,0,'g_nuc',['Contact time needed to join','How long a sugar and a phosphate must stay together before they can join (in checks, one every 10 steps). Longer times make chance joins rare.'],['Tempo di contatto per unirsi','Quanto a lungo uno zucchero e un fosfato devono restare vicini prima di potersi unire (in controlli, uno ogni 10 passi). Tempi lunghi rendono rare le unioni per caso.']],
+ ['KON',0,1,0.01,0.2,0,'g_nuc',['Chance of joining at each check','Once the contact has lasted long enough.'],['Probabilità di unirsi a ogni controllo','Dopo che il contatto è durato abbastanza.']],
+ ['KOFF',0,0.002,0.00001,0.00001,0,'g_nuc',['Chance that a joined pair breaks','Per check. At 0 chains never break.'],['Probabilità che un legame si rompa','Per controllo. A 0 le catene non si rompono mai.']],
+ ['DELTA',0,0.0005,0.000005,0,0,'g_nuc',['Supply of fresh nucleotides','Chance per step that a nucleotide is removed and put back alone. At 0 the world is closed.'],['Rifornimento di nucleotidi freschi','Probabilità per passo che un nucleotide sia tolto e rimesso da solo. A 0 il mondo è chiuso.']]
+];
+const P={SEED:(Math.random()*2**31)|0,START:'dispersed'}; for(const d of DEF) P[d[0]]=d[4];
+try{const s=JSON.parse(localStorage.getItem('protocells-settings')||'null'); if(s) for(const d of DEF) if(typeof s[d[0]]==='number') P[d[0]]=Math.min(d[2],Math.max(d[1],s[d[0]])); if(s&&s.START) P.START=s.START;}catch(e){}
+function save(){try{localStorage.setItem('protocells-settings',JSON.stringify(P));}catch(e){}}
+// ---- physics (same laws as the server program, smaller world)
+const C={KREP:100,DT:0.001},KS=40,KBEND=10,KCH=5,RPP=2.0,WB=0.6,RBOND=1.3,RPAIR=1.4,RCL=1.5,NB=4096;
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+class Sim{
+ constructor(){this.init();}
+ init(){const NL=this.NL=P.NL|0,NN=this.NN=P.NN|0,n=this.n=3*(NL+NN),o=this.o=3*NL,L=this.L=P.L;this.u=rng(P.SEED);const u=this.u;
+  this.x=new Float64Array(n);this.y=new Float64Array(n);this.z=new Float64Array(n);this.fx=new Float64Array(n);this.fy=new Float64Array(n);this.fz=new Float64Array(n);
+  this.kind=new Uint8Array(n);this.bt=new Int8Array(NN);this.nxt=new Int32Array(NN).fill(-1);this.prv=new Int32Array(NN).fill(-1);this.cand=new Int32Array(NN).fill(-1);this.cnt=new Int32Array(NN);
+  this.step=0;this.nform=0;this.ntem=0;this.nbrk=0;this.events=[];this.series=[];this.RC=2.6;this.nc=Math.max(3,Math.floor(L/this.RC));this.cw=L/this.nc;this.head=new Int32Array(this.nc**3);this.nx=new Int32Array(n);this.par=new Int32Array(NL);
+  const w=v=>{v%=L;return v<0?v+L:v};this.w=w;const dir=()=>{const c=2*u()-1,s=Math.sqrt(1-c*c),a=2*Math.PI*u();return[s*Math.cos(a),s*Math.sin(a),c]};this.dir=dir;
+  const put=(m,hx,hy,hz,d)=>{for(let k=0;k<3;k++){const i=3*m+k;this.x[i]=w(hx+k*d[0]);this.y[i]=w(hy+k*d[1]);this.z[i]=w(hz+k*d[2]);this.kind[i]=k?1:0}};
+  if(P.START==='sheet'||P.START==='sphere'){const c=L/2;let pts=[];
+   if(P.START==='sheet'){const half=Math.ceil(NL/2),a=1.1,R=Math.ceil(Math.sqrt(half));for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++)pts.push([i*a,j*a,i*i+j*j]);pts.sort((p,q)=>p[2]-q[2]);
+    for(let m=0;m<NL;m++){const p=pts[(m>>1)%pts.length],up=m&1?1:-1;put(m,c+p[0],c+p[1],c+up*2.5,[0,0,-up])}}
+   else{const no=Math.round(NL*0.62),ni=NL-no,Ro=Math.sqrt(no*1.25/(4*Math.PI))+2.5,Ri=Math.max(1.5,Ro-5);const fib=(N,k)=>{const zz=1-2*(k+0.5)/N,r=Math.sqrt(1-zz*zz),a=k*2.399963;return[r*Math.cos(a),r*Math.sin(a),zz]};
+    for(let m=0;m<NL;m++){const out=m<no,d=out?fib(no,m):fib(ni,m-no),R=out?Ro:Ri,s=out?-1:1;put(m,c+R*d[0],c+R*d[1],c+R*d[2],[s*d[0],s*d[1],s*d[2]])}}}
+  else for(let m=0;m<NL;m++)put(m,L*u(),L*u(),L*u(),dir());
+  for(let q=0;q<NN;q++)this.placeN(q);
+  for(let t=0;t<P.NTEMPL&&(t+1)*8<=NN;t++){const rx=L*u(),ry=L*u(),rz=L*u();for(let k=0;k<8;k++){const q=t*8+k,i=o+3*q;this.x[i]=w(rx+2*k);this.y[i]=ry;this.z[i]=rz;this.x[i+1]=w(rx+2*k+1);this.y[i+1]=ry;this.z[i+1]=rz;this.x[i+2]=this.x[i+1];this.y[i+2]=w(ry+1);this.z[i+2]=rz;if(k){this.nxt[q-1]=q;this.prv[q]=q-1}}}
+  this.stats();}
+ tables(){const W=P.W,RC=Math.max(1+W,RPP),RC2=RC*RC,t=this.tab||(this.tab=new Float32Array(4*NB));this.RC2=RC2;this.inv=NB/RC2;this.key=[P.ETT,W,P.EBP,P.KPP,C.KREP].join();
+  for(let b=0;b<NB;b++){const r=Math.max(0.05,Math.sqrt((b+0.5)/this.inv)),core=r<1?C.KREP*(1-r):0;t[b]=core/r;t[NB+b]=(core-(r>=1&&r<1+W?P.ETT*Math.PI/(2*W)*Math.sin(Math.PI*(r-1)/W):0))/r;t[2*NB+b]=(core+(r<RPP?P.KPP*(1-r/RPP):0))/r;t[3*NB+b]=(core-(r>=1&&r<1+WB?P.EBP*Math.PI/(2*WB)*Math.sin(Math.PI*(r-1)/WB):0))/r}}
+ placeN(q){const u=this.u,L=this.L,w=this.w,i=this.o+3*q,a=this.dir(),b=this.dir();this.x[i]=L*u();this.y[i]=L*u();this.z[i]=L*u();this.x[i+1]=w(this.x[i]+a[0]);this.y[i+1]=w(this.y[i]+a[1]);this.z[i+1]=w(this.z[i]+a[2]);
+  this.x[i+2]=w(this.x[i+1]+b[0]);this.y[i+2]=w(this.y[i+1]+b[1]);this.z[i+2]=w(this.z[i+1]+b[2]);this.kind[i]=2;this.kind[i+1]=3;this.kind[i+2]=4;this.bt[q]=(u()*4|0)%4;this.cand[q]=-1;this.cnt[q]=0;this.dirty=true;}
+ cut(q){const n=this.nxt,p=this.prv;if(n[q]>=0){p[n[q]]=-1;n[q]=-1}if(p[q]>=0){n[p[q]]=-1;p[q]=-1}}
+ build(){const{head,nx,x,y,z,nc,cw,n}=this;head.fill(-1);for(let i=0;i<n;i++){const c=(Math.min(nc-1,x[i]/cw|0)*nc+Math.min(nc-1,y[i]/cw|0))*nc+Math.min(nc-1,z[i]/cw|0);nx[i]=head[c];head[c]=i}}
+ spring(i,j,r0,k){const L=this.L,h=L/2,{x,y,z,fx,fy,fz}=this;let dx=x[j]-x[i],dy=y[j]-y[i],dz=z[j]-z[i];if(dx>h)dx-=L;else if(dx<-h)dx+=L;if(dy>h)dy-=L;else if(dy<-h)dy+=L;if(dz>h)dz-=L;else if(dz<-h)dz+=L;
+  const r=Math.sqrt(dx*dx+dy*dy+dz*dz);if(r<1e-9)return;const f=k*(r-r0)/r;fx[i]+=f*dx;fy[i]+=f*dy;fz[i]+=f*dz;fx[j]-=f*dx;fy[j]-=f*dy;fz[j]-=f*dz;}
+ nearest(i,kd,rmax,ok){const{x,y,z,nc,cw,head,nx,kind,L}=this,h=L/2;const cx=Math.min(nc-1,x[i]/cw|0),cy=Math.min(nc-1,y[i]/cw|0),cz=Math.min(nc-1,z[i]/cw|0);let best=-1,b2=rmax*rmax;
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const cc=(((cx+a+nc)%nc)*nc+(cy+b+nc)%nc)*nc+(cz+c+nc)%nc;for(let j=head[cc];j>=0;j=nx[j]){if(kind[j]!==kd||j===i||!ok(j))continue;let dx=x[j]-x[i],dy=y[j]-y[i],dz=z[j]-z[i];if(dx>h)dx-=L;else if(dx<-h)dx+=L;if(dy>h)dy-=L;else if(dy<-h)dy+=L;if(dz>h)dz-=L;else if(dz<-h)dz+=L;const r2=dx*dx+dy*dy+dz*dz;if(r2<b2){b2=r2;best=j}}}return best;}
+ stepOnce(){const{x,y,z,fx,fy,fz,kind,bt,nxt,prv,cand,cnt,nc,cw,head,nx,n,o,NL,NN,L,u}=this,h=L/2;
+  if(this.key!==[P.ETT,P.W,P.EBP,P.KPP,C.KREP].join())this.tables();const DT=C.DT,SQ=Math.sqrt(2*DT);const tab=this.tab,inv=this.inv,RCC=this.RC2;
+  this.build();fx.fill(0);fy.fill(0);fz.fill(0);
+  for(let i=0;i<n;i++){const cx=Math.min(nc-1,x[i]/cw|0),cy=Math.min(nc-1,y[i]/cw|0),cz=Math.min(nc-1,z[i]/cw|0),ki=kind[i],mol=i<o?(i/3|0):NL+((i-o)/3|0);let ax=0,ay=0,az=0;const xi=x[i],yi=y[i],zi=z[i];
+   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const cc=(((cx+a+nc)%nc)*nc+(cy+b+nc)%nc)*nc+(cz+c+nc)%nc;
+    for(let j=head[cc];j>=0;j=nx[j]){if(j<=i)continue;let dx=x[j]-xi,dy=y[j]-yi,dz=z[j]-zi;if(dx>h)dx-=L;else if(dx<-h)dx+=L;if(dy>h)dy-=L;else if(dy<-h)dy+=L;if(dz>h)dz-=L;else if(dz<-h)dz+=L;
+     const r2=dx*dx+dy*dy+dz*dz;if(r2>=RCC)continue;const kj=kind[j];let ty=0;if(ki===kj){if(ki===1)ty=1;else if(ki===2)ty=2;else if(ki===4&&((bt[(i-o)/3|0]^bt[(j-o)/3|0])===1))ty=3}
+     if(ty===0&&r2>=1)continue;const mj=j<o?(j/3|0):NL+((j-o)/3|0);if(mj===mol)continue;const f=tab[ty*NB+(r2*inv|0)];ax-=f*dx;ay-=f*dy;az-=f*dz;fx[j]+=f*dx;fy[j]+=f*dy;fz[j]+=f*dz;}}
+   fx[i]+=ax;fy[i]+=ay;fz[i]+=az;}
+  for(let m=0;m<NL;m++){this.spring(3*m,3*m+1,1,KS);this.spring(3*m+1,3*m+2,1,KS);this.spring(3*m,3*m+2,2,KBEND)}
+  for(let q=0;q<NN;q++){const i=o+3*q;this.spring(i,i+1,1,KS);this.spring(i+1,i+2,1,KS);if(nxt[q]>=0){const j=o+3*nxt[q];this.spring(i+1,j,1,KS);this.spring(i+1,j+1,2,KCH)}}
+  for(let i=0;i<n;i++){let u1=u(),u2=u();if(u1<1e-300)u1=1e-300;let r=Math.sqrt(-2*Math.log(u1));const ga=r*Math.cos(2*Math.PI*u2),gb=r*Math.sin(2*Math.PI*u2);u1=u();u2=u();if(u1<1e-300)u1=1e-300;r=Math.sqrt(-2*Math.log(u1));const gc=r*Math.cos(2*Math.PI*u2);
+   let v=(x[i]+DT*fx[i]+SQ*ga)%L;x[i]=v<0?v+L:v;v=(y[i]+DT*fy[i]+SQ*gb)%L;y[i]=v<0?v+L:v;v=(z[i]+DT*fz[i]+SQ*gc)%L;z[i]=v<0?v+L:v;}
+  const st=++this.step;
+  if(P.DELTA>0&&st%50===0){const pq=50*P.DELTA;for(let q=0;q<NN;q++)if(u()<pq){this.cut(q);this.placeN(q)}}
+  if(NN>0&&st%10===0){this.build();
+   for(let q=0;q<NN;q++){if(nxt[q]>=0){if(u()<P.KOFF){prv[nxt[q]]=-1;nxt[q]=-1;this.nbrk++}continue}
+    const si=o+3*q+1,bj=this.nearest(si,2,RBOND,j=>{const m=(j-o)/3|0;return m!==q&&prv[m]<0});if(bj<0){cand[q]=-1;cnt[q]=0;continue}
+    const best=(bj-o)/3|0;if(best===cand[q])cnt[q]++;else{cand[q]=best;cnt[q]=1}
+    if(cnt[q]>=P.TAUB&&u()<P.KON){let hd=q,gd=0;while(prv[hd]>=0&&gd++<NN)hd=prv[hd];if(hd===best){cnt[q]=0;continue}
+     const partner=a=>{const j=this.nearest(o+3*a+2,4,RPAIR,j=>{const m=(j-o)/3|0;return m!==q&&m!==best&&((bt[m]^bt[a])===1)});return j<0?-1:((j-o)/3|0)};
+     const pa=partner(q),pb=partner(best),tm=(pa>=0&&pb>=0&&(nxt[pa]===pb||nxt[pb]===pa))?1:0;nxt[q]=best;prv[best]=q;this.nform++;this.ntem+=tm;cand[q]=-1;cnt[q]=0;
+     if(this.events.length<20000)this.events.push({step:st,from:q,to:best,bases:''+bt[q]+bt[best],templated:tm});}}}
+ }
+ chainList(){const{nxt,prv,bt,NN}=this,out=[];for(let q=0;q<NN;q++)if(prv[q]<0&&nxt[q]>=0){let s='',hq=q,g=0;while(hq>=0&&g++<NN){s+='GPOC'[bt[hq]];hq=nxt[hq]}out.push(s)}return out.sort((a,b)=>b.length-a.length);}
+ stats(){const{x,y,z,par,NL,o,nc,cw,head,nx,L}=this,h=L/2;this.build();for(let m=0;m<NL;m++)par[m]=m;const f=a=>{while(par[a]!==a){par[a]=par[par[a]];a=par[a]}return a};
+  for(let m=0;m<NL;m++){const i=3*m+2,cx=Math.min(nc-1,x[i]/cw|0),cy=Math.min(nc-1,y[i]/cw|0),cz=Math.min(nc-1,z[i]/cw|0);
+   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const cc=(((cx+a+nc)%nc)*nc+(cy+b+nc)%nc)*nc+(cz+c+nc)%nc;for(let j=head[cc];j>=0;j=nx[j]){if(j>=o||j%3!==2||j<=i)continue;let dx=x[j]-x[i],dy=y[j]-y[i],dz=z[j]-z[i];if(dx>h)dx-=L;else if(dx<-h)dx+=L;if(dy>h)dy-=L;else if(dy<-h)dy+=L;if(dz>h)dz-=L;else if(dz<-h)dz+=L;if(dx*dx+dy*dy+dz*dz<RCL*RCL){const A=f(m),B=f(j/3|0);if(A!==B)par[A]=B}}}}
+  const sz=new Int32Array(NL);for(let m=0;m<NL;m++)sz[f(m)]++;let ncl=0,big=0;for(let m=0;m<NL;m++)if(sz[m]>=20){ncl++;if(sz[m]>big)big=sz[m]}
+  const ch=this.chainList();this.last={step:this.step,clusters:ncl,largest:big,chains:ch.length,longest:ch.length?ch[0].length:0,formed:this.nform,templated:this.ntem,broken:this.nbrk};this.chainsNow=ch;if(this.series.length<5000)this.series.push(this.last);return this.last;}
+}
+// ---- interface
+const $=id=>document.getElementById(id);$('h1').textContent=T.h1;$('sub').textContent=T.sub;$('back').textContent=T.back;$('other').textContent=T.other;$('restart').textContent=T.restart;$('newseed').textContent=T.newseed;$('export').textContent=T.export;$('hchains').textContent=T.chains;$('notes').innerHTML=T.notes;
+const COL={head:0x4f9de0,tail:0xd9c27a,p:0xe2574c,s:0xd8dde2,b:[0x4fd07a,0xf07ab8,0xf09a3a,0x45d0e0]};const hex=c=>'#'+c.toString(16).padStart(6,'0');
+$('legend').innerHTML=[[COL.head,T.l_head],[COL.tail,T.l_tail],[COL.p,T.l_p],[COL.s,T.l_s]].map(([c,t])=>`<span><i class="sw" style="background:${hex(c)}"></i>${t}</span>`).join('')+`<span>${COL.b.map(c=>`<i class="sw" style="background:${hex(c)}"></i>`).join('')}${T.l_b}</span>`;
+const view={head:true,tail:true,nuc:true,slice:false,box:true};let sim=new Sim(),running=true;
+const ctl=$('controls');let grp='';const li=LANG==='en'?7:8;
+for(const d of DEF){if(d[6]!==grp){grp=d[6];const g=document.createElement('div');g.className='grp';g.innerHTML=`<h3>${T[grp]}</h3>`;ctl.appendChild(g);
+  if(grp==='g_world'){const r=document.createElement('div');r.className='row';r.innerHTML=`<label><span>${LANG==='en'?'Lipids at the start':'Lipidi all\'inizio'}<span class="tag">${T.tag}</span></span><select id="START">${['dispersed','sheet','sphere'].map(s=>`<option value="${s}"${P.START===s?' selected':''}>${T['s_'+s]}</option>`).join('')}</select></label><small>${LANG==='en'?'The starting shape is a choice of where molecules begin, not a rule: after the first step only the forces act.':'La forma di partenza decide solo dove stanno le molecole all\'inizio e non è una regola: dal primo passo agiscono solo le forze.'}</small>`;g.appendChild(r);r.querySelector('select').onchange=e=>{P.START=e.target.value;save()}}}
+ const r=document.createElement('div');r.className='row';const dec=(''+d[3]).includes('.')?(''+d[3]).split('.')[1].length:0;
+ r.innerHTML=`<label><span>${d[li][0]}${d[5]?`<span class="tag">${T.tag}</span>`:''}</span><output id="o_${d[0]}"></output></label><input type="range" id="i_${d[0]}" min="${d[1]}" max="${d[2]}" step="${d[3]}" value="${P[d[0]]}"><small>${d[li][1]}</small>`;ctl.lastChild.appendChild(r);
+ const inp=r.querySelector('input'),out=r.querySelector('output');const show=()=>out.textContent=(+P[d[0]]).toFixed(dec);show();inp.oninput=()=>{P[d[0]]=+inp.value;show();save()};}
+{const g=document.createElement('div');g.className='grp';g.innerHTML=`<h3>${T.g_view}</h3><div class="chk">${['head','tail','nuc','slice','box'].map(k=>`<label><input type="checkbox" id="v_${k}"${view[k]?' checked':''}>${T['v_'+k]}</label>`).join('')}</div>`;ctl.appendChild(g);for(const k of Object.keys(view))g.querySelector('#v_'+k).onchange=e=>{view[k]=e.target.checked}}
+const setPlay=()=>$('play').textContent=running?T.pause:T.play;setPlay();$('play').onclick=()=>{running=!running;setPlay()};
+// ---- drawing
+const canvas=$('view'),renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x06101a);const camera=new THREE.PerspectiveCamera(45,1,0.1,500);const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x334455,2.2));const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(1,2,3);scene.add(dl);
+let mesh=null,lines=null,box=null;const dummy=new THREE.Object3D(),color=new THREE.Color();
+function colorOf(i){const k=sim.kind[i];return k===0?COL.head:k===1?COL.tail:k===2?COL.p:k===3?COL.s:COL.b[sim.bt[(i-sim.o)/3|0]]}
+function rebuild(){if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}if(lines){scene.remove(lines);lines.geometry.dispose()}if(box)scene.remove(box);
+ mesh=new THREE.InstancedMesh(new THREE.SphereGeometry(0.5,10,8),new THREE.MeshLambertMaterial(),sim.n);mesh.frustumCulled=false;for(let i=0;i<sim.n;i++){color.setHex(colorOf(i));mesh.setColorAt(i,color)}scene.add(mesh);
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(Math.max(1,sim.NN)*6),3));lines=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xffffff}));lines.frustumCulled=false;scene.add(lines);
+ box=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(sim.L,sim.L,sim.L)),new THREE.LineBasicMaterial({color:0x35556b}));scene.add(box);
+ camera.position.set(sim.L*0.9,sim.L*0.7,sim.L*1.5);controls.target.set(0,0,0);controls.update();sim.dirty=false;}
+function draw(){const{x,y,z,kind,n,L,o,nxt,NN}=sim,h=L/2;if(sim.dirty){for(let i=o;i<n;i++){color.setHex(colorOf(i));mesh.setColorAt(i,color)}mesh.instanceColor.needsUpdate=true;sim.dirty=false}
+ for(let i=0;i<n;i++){const k=kind[i];let vis=k===0?view.head:k===1?view.tail:view.nuc;if(vis&&view.slice&&Math.abs(z[i]-h)>1.5)vis=false;dummy.position.set(x[i]-h,y[i]-h,z[i]-h);dummy.scale.setScalar(vis?(k>=2?0.9:1):0.0001);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)}
+ mesh.instanceMatrix.needsUpdate=true;const a=lines.geometry.attributes.position.array;let c=0;
+ if(view.nuc)for(let q=0;q<NN;q++){const t=nxt[q];if(t<0)continue;const i=o+3*q+1,j=o+3*t;if(Math.abs(x[i]-x[j])>h||Math.abs(y[i]-y[j])>h||Math.abs(z[i]-z[j])>h)continue;if(view.slice&&Math.abs(z[i]-h)>1.5)continue;a[c++]=x[i]-h;a[c++]=y[i]-h;a[c++]=z[i]-h;a[c++]=x[j]-h;a[c++]=y[j]-h;a[c++]=z[j]-h}
+ lines.geometry.setDrawRange(0,c/3);lines.geometry.attributes.position.needsUpdate=true;box.visible=view.box;
+ const w=canvas.clientWidth,hh=canvas.clientHeight;if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(hh*renderer.getPixelRatio())){renderer.setSize(w,hh,false);camera.aspect=w/hh;camera.updateProjectionMatrix()}
+ controls.update();renderer.render(scene,camera);}
+let sps=0,lastT=performance.now(),lastS=0;
+function readout(){const s=sim.stats(),now=performance.now();sps=(sim.step-lastS)/Math.max(1e-3,(now-lastT)/1000);lastT=now;lastS=sim.step;
+ $('read').innerHTML=`${T.r_time}: <b>${(s.step*C.DT).toFixed(1)}</b> (${s.step} ${T.r_steps})<br>${T.r_clusters}: <b>${s.clusters}</b><br>${T.r_big}: <b>${s.largest}</b><br>${T.r_chains}: <b>${s.chains}</b> · ${T.r_long}: <b>${s.longest}</b><br>${T.r_formed}: <b>${s.formed}</b> (${T.r_templ}: <b>${s.templated}</b>)<br>${T.r_broken}: <b>${s.broken}</b><br>${T.r_fps}: <b>${sps.toFixed(0)}</b>`;
+ $('chains').textContent=sim.chainsNow.length?sim.chainsNow.slice(0,30).join('  '):T.nochains;}
+function restart(newSeed){if(newSeed)P.SEED=(Math.random()*2**31)|0;sim=new Sim();rebuild();lastS=0;lastT=performance.now();readout();save()}
+$('restart').onclick=()=>restart(false);$('newseed').onclick=()=>restart(true);
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify({page:'protocells',version:1,date:new Date().toISOString(),note:'G pairs with P, O pairs with C (green-pink, orange-cyan)',settings:P,final:sim.stats(),series:sim.series,bond_events:sim.events,chains:sim.chainList()},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`protocells-log-${P.SEED}-${sim.step}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+rebuild();readout();let frame=0;
+function loop(){if(running){const k=P.SPF|0;for(let s=0;s<k;s++)sim.stepOnce()}draw();if(++frame%20===0)readout();requestAnimationFrame(loop)}
+window.__protocells={get sim(){return sim},P,C,restart,view};requestAnimationFrame(loop);
+</script>
+</body>
+</html>
