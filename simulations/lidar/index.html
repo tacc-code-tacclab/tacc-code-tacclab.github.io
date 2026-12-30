@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alfero, Corneto e Monte Fumaiolo | Atlante LiDAR</title>
+<meta name="description" content="Confronta il modello del terreno LiDAR a 50 cm e le foto aeree del 1976–78 e del 2025–26. Ruderi, percorsi e spianate dell’Appennino romagnolo.">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--green:#00695e;--ink:#163935;--border:#d9e3dd}
+body{margin:0;background:#f6f7f3;color:var(--ink);font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,a{font:inherit;color:inherit;cursor:pointer}button{border:0;background:transparent;padding:0}
+button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #e8a94b;outline-offset:2px}
+button:hover{background:#e5efeb}button[aria-pressed=true]{color:white;background:var(--green)}
+a{color:var(--green);text-underline-offset:3px}
+main{width:min(calc(100% - 42px),1250px);margin:0 auto}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:18px 0 16px}
+h1{font-size:clamp(22px,2.4vw,34px);letter-spacing:-.05em;line-height:1.13;margin:0;font-weight:650}h1 span{color:#65807a;font-weight:400}
+.group{display:inline-flex;gap:3px;background:white;border-radius:10px;padding:4px;border:1px solid var(--border)}
+.group button{padding:8px 18px;font-weight:620;border-radius:7px}
+#view{display:grid;grid-template-columns:1fr clamp(325px,30%,390px);background:white;box-shadow:0 6px 24px #20433509;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+#mapbox{min-width:0;background:#e6ebe7}
+#tools{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:9px 13px;background:#fff;border-bottom:1px solid var(--border)}
+#layers button{font-size:14px;padding:6px 13px}
+#overlay{font-size:13px;font-weight:560;display:flex;align-items:center;gap:4px;cursor:pointer}
+input{accent-color:var(--green);height:16px;width:16px}
+#viewport{position:relative;background:repeating-linear-gradient(45deg,#e4ebe6,#e4ebe6 2px,#e9efe9 2px,#e9efe9 7px);height:clamp(500px,calc(100dvh - 211px),940px);overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#zoom{position:absolute;top:48px;right:12px;display:grid;border-radius:9px;overflow:hidden;background:white;box-shadow:0 1px 5px #0f332744}
+#zoom button{font-size:23px;font-weight:500;line-height:1;width:40px;height:40px;display:grid;place-items:center}
+#zoom button+button{border-top:1px solid #ccd9d5}
+#north,#ruler{position:absolute;pointer-events:none;background:#fffffff0;border-radius:6px;font-size:12px;font-weight:650;text-align:center;padding:6px 9px}
+#north{left:12px;top:14px;line-height:1.12}
+#north b{display:block;font-size:21px}
+#ruler{left:12px;bottom:12px}#bar{height:6px;border:solid var(--ink);border-width:0 2px 2px;margin-top:3px}
+#status{padding:6px 13px;font-size:12px;font-variant-numeric:tabular-nums;background:#f5f8f6;gap:5px}
+aside{border-left:1px solid var(--border);display:flex;flex-direction:column;min-width:0;max-height:calc(clamp(500px,100dvh - 211px,940px) + 92px)}
+section{padding:20px 21px}
+#info{background:#f2f7f3;border-bottom:1px solid var(--border)}
+h2{font-size:21px;line-height:1.15;letter-spacing:-.03em;margin:8px 0 7px}
+#info p{font-size:14px;margin:9px 0 12px}
+.coords{font-size:13px;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.kicker{font-size:11px;text-transform:uppercase;letter-spacing:.095em;font-weight:720;color:#526b61}
+#list{overflow-y:auto;min-height:110px;flex:1}
+#list button{display:flex;align-items:center;gap:11px;width:100%;border-bottom:1px solid #e9eee9;text-align:left;padding:13px 20px;font-size:14px}
+#list button.active{background:#e9f4f0;box-shadow:inset 4px 0 var(--green)}
+.badge{font-size:13px;background:var(--col);color:white;display:inline-grid;place-items:center;min-width:35px;height:27px;border-radius:6px;padding:0 4px;font-weight:720}
+.txt{flex:1;font-weight:610}.txt small{display:block;font-weight:400;color:#5a726b;font-size:12px;margin-top:2px}
+#legend{padding:12px 20px;font-size:12px;color:#51655f;border-top:1px solid var(--border);line-height:1.45}
+footer{padding:12px 0 16px;font-size:12px;color:#526963;flex-wrap:wrap}
+@media(max-width:850px){
+ main{width:calc(100% - 20px);max-width:680px}header{padding:14px 0}h1 span{display:none}#view{display:block}#viewport{height:min(92vw,65dvh);min-height:295px}aside{border:0;max-height:none}#status,.coords{font-size:11px}
+ #list button{padding:11px 15px}#info{padding:15px}#tools{padding:6px}#layers button{font-size:12px;padding:6px 8px}#overlay{font-size:12px}
+ .group button{font-size:14px;padding:6px 13px}
+ footer{display:block}footer div+div{margin-top:5px}
+}
+@media(max-width:405px){#layers button{padding:6px 5px;font-size:11px}#status span:first-child{display:none}}
+header{padding:14px 0;align-items:flex-end}
+h1{font-size:clamp(23px,2.4vw,32px);font-weight:730}
+h1 span{display:inline}
+#home{font-size:12px;font-weight:650;text-decoration:none}
+#layerStatus{display:none;position:absolute;left:50%;top:18px;transform:translateX(-50%);background:var(--ink);color:white;box-shadow:0 2px 6px #0001;padding:7px 14px;border-radius:20px;font-size:13px;text-align:center;max-width:65%}
+#layerStatus:not(:empty){display:block}
+#layers button{font-size:13px;padding:7px 11px}
+#merge{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:min(59%,350px);padding:6px 12px;border-radius:10px;background:#fffffff5;font-size:12px;font-weight:650;box-shadow:0 2px 10px #0002}
+#merge input{width:100%;margin:1px 0;display:block;cursor:ew-resize}
+#merge[hidden]{display:none}
+#merge:not([hidden])~#ruler{bottom:83px}
+#view{border-radius:16px;overflow:hidden}
+#list{scrollbar-width:thin}
+#list button{padding:11px 18px}
+#list button .txt{min-width:0}
+#info{padding:16px 19px}
+#info p{font-size:14px;line-height:1.45}
+#legend{padding:10px 18px}
+#tools{min-height:53px}
+#sources{margin:0 0 25px;border:1px solid var(--border);border-radius:12px;padding:12px 18px;background:white}
+#sources summary{cursor:pointer;font-weight:650;font-size:14px;color:var(--green)}
+#sources p{font-size:14px;max-width:90ch}
+.color-key{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px}
+.color-key b:before{content:"";display:inline-block;width:10px;height:10px;border-radius:10px;margin-right:6px;background:currentColor}
+#zones{box-shadow:0 0 0 1px var(--border)}
+#zones button{font-size:14px;padding:9px 16px}
+#viewport{height:clamp(515px,calc(100dvh - 225px),900px)}
+aside{max-height:calc(clamp(515px,100dvh - 225px,900px) + 85px)}
+#layers button:last-child[aria-pressed=true]{background:#854215}
+#status{min-height:32px}
+#list button.active .txt{color:#064e41}
+#list button:hover{background:#e2eee8}
+@media(min-width:851px) and (max-width:1050px){#layers button{padding:6px;font-size:12px}#tools{padding:7px}#zones button{font-size:13px;padding:8px 11px}aside{max-height:calc(clamp(515px,100dvh - 225px,900px) + 85px)}}
+@media(max-width:850px){
+ header{display:block;padding:9px 0 11px}header h1{margin-top:3px}
+ #zones{display:flex;margin-top:12px}#zones button{flex:1;padding:8px 4px;white-space:nowrap;font-size:13px}
+ #viewport{height:min(93vw,57dvh);min-height:285px}
+ #tools{min-height:42px;padding:6px 8px;flex-wrap:wrap}
+ #layers button{font-size:12px;padding:6px 8px}
+ aside{max-height:none}#merge{width:66%}#merge:not([hidden])~#ruler{display:none}
+ #layerStatus{font-size:12px}#legend{font-size:12px}#info{padding:14px}
+}
+@media(max-width:480px){#layers{width:100%}#layers button{flex:1;white-space:nowrap;padding:6px 4px}#overlay{font-size:12px;padding:0 4px}#tools{gap:4px}#zones button{font-size:12px}}
+@media(max-width:360px){h1{font-size:21px}#zones button,#layers button{font-size:11px;padding:6px 3px}#list button{padding:9px}#merge{width:70%}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><a id="home" href="../#lidar">← Simulations</a><h1>Atlante LiDAR <span>· Appennino romagnolo</span></h1></div>
+<nav class="group" id="zones" aria-label="Zona di studio"><button>Alferello</button><button>Corneto</button><button>Monte Fumaiolo</button></nav>
+</header>
+<div id="view">
+<div id="mapbox">
+<div id="tools">
+<nav class="group" id="layers" aria-label="Sfondo cartografico"><button>LiDAR</button><button>2025–26</button><button>1976–78</button><button title="Confronta le foto del 1976–78 e del 2025–26">Prima / oggi</button></nav>
+<label id="overlay"><input type="checkbox" checked id="marks">Segnalazioni</label>
+</div>
+<div id="viewport">
+<canvas id="canvas" tabindex="0" aria-label="Carta interattiva del rilievo. Usa i tasti freccia per spostarti, più e meno per lo zoom, zero per la vista iniziale."></canvas>
+<label id="merge" hidden><span class="row"><span>1976–78</span><span>2025–26</span></span><input id="swipe" aria-label="Sposta il confine fra le due ortofoto" type="range" min="0" max="100" value="50"></label>
+<div id="layerStatus" role="status" aria-live="polite"></div>
+<div id="north">N<b>↑</b></div>
+<div id="ruler"><span id="scale"></span><div id="bar"></div></div>
+<div id="zoom">
+<button title="Ingrandisci" aria-label="Ingrandisci" id="zin">+</button>
+<button title="Riduci" aria-label="Riduci" id="zout">−</button>
+<button title="Vista completa" aria-label="Vista completa" id="fit"><svg width="20" height="20" viewBox="0 0 22 22" stroke="currentColor" stroke-width="2" fill="none"><path d="M8 3H3v5m11-5h5v5M3 14v5h5m6 0h5v-5"/></svg></button>
+</div>
+</div>
+<div class="row" id="status"><span>RDN2008 / UTM 32N · EPSG:7791</span><span id="xy"></span></div>
+</div>
+<aside>
+<section id="info" aria-live="polite"></section>
+<div id="list"></div>
+<div id="legend">Seleziona un punto per ingrandirlo. Distanze in linea d’aria dal punto centrale. Le tracce non attestano la percorribilità.</div>
+</aside>
+</div>
+<footer><div>Regione Emilia-Romagna · <a target="_blank" rel="noopener" href="https://geoportale.regione.emilia-romagna.it/approfondimenti/rer23_24">DTM LiDAR e ortofoto 2025–26</a> · <a target="_blank" rel="noopener" href="https://geoportale.regione.emilia-romagna.it/servizi/servizi-ogc/elenco-capabilities-dei-servizi-wms/cartografia-di-base/service-37">Ortofoto 1976–78</a> · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div><div>Ombreggiatura e tracciati interpretativi · 2 × 2 km per zona</div></footer>
+<details id="sources"><summary>Legenda, metodo e fonti</summary>
+<div class="color-key" style="margin-top:16px"><b style="color:#2156a2">Riscontro cartografico</b><b style="color:#00695e">Percorso</b><b style="color:#b94718">Ipotesi</b><b style="color:#735734">Forma naturale</b></div>
+<p><strong>12 km² in tre riquadri.</strong> Le sigle P1, P2 e P3 identificano i punti centrali. La base LiDAR mostra il suolo stimato dalla Regione Emilia-Romagna, con celle di 50 cm. Le misure risalgono all’11 aprile 2025 per Alfero e al 5 e 11 aprile per il Fumaiolo. L’ombreggiatura combina tre direzioni di luce, pendenza e differenze rispetto alla quota media su 6,5 e 19,5 m.</p>
+<p><strong>Come leggere le forme.</strong> Le linee seguono il terreno e i poligoni blu riportano le sagome degli edifici censiti. Il contorno arancione è una stima. Le ortofoto di epoche diverse possono essere leggermente disallineate. Un tetto visibile attesta che un edificio esisteva alla data dello scatto. La sua età richiede altre fonti. Il filtraggio del LiDAR può attenuare anche muri reali.</p>
+<p><strong>Alfero e Corneto.</strong> I regesti di Augusto Agostini menzionano il <a href="https://s98571d8b425a7876.jimcontent.com/download/version/1734711971/module/19878125125/name/VISCONTERIA_VERONA-tomo1a.pdf#page=101">fossato del castello nel 1325</a> e <a href="https://s98571d8b425a7876.jimcontent.com/download/version/1734711971/module/19878125125/name/VISCONTERIA_VERONA-tomo1a.pdf#page=109">San Pietro nel 1332</a>. Non identificano la chiesa medievale con B3. Per la torre si veda anche <a href="https://www.appenninoromagnolo.it/toponimi/legge_scheda.asp?id=924">Repetti, 1839</a>.</p>
+<p><strong>Monte Fumaiolo.</strong> Una <a href="https://serviziambiente.regione.emilia-romagna.it/vinca/screening/FC/2025_095_RER/VA%202%20Studi%20di%20incidenza%20ambientale.pdf#page=85">relazione della Regione</a> descrive Ca’ il Monticino come rudere. La sagoma regionale identifica un edificio generico in disuso o diruto, codice 1744796. Per i grandi massi vedi <a href="https://www.parchiromagna.it/pun_dettaglio-Made-In-Land.php?id=3815">I Sassoni, Ente Parchi Romagna</a>. Non emerge una fortificazione identificabile con certezza.</p>
+<p><strong>Dati e confronti.</strong> © Regione Emilia-Romagna, <a href="https://geoportale.regione.emilia-romagna.it/approfondimenti/rer23_24">DTM e ortofoto</a>, <a href="https://servizigis.regione.emilia-romagna.it/geoags/rest/services/portale/dbtr/MapServer/51">database topografico regionale (DBTR)</a>, <a href="https://servizigis.regione.emilia-romagna.it/geoags/rest/services/portale/frane/MapServer/64">frane</a>. Elaborazioni su dati <a href="https://creativecommons.org/licenses/by/4.0/deed.it">CC BY 4.0</a>. Confronto visivo aggiuntivo con ortofoto AGEA 2008. Viabilità verificata anche su <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/way/327432506">sentiero 127</a> · <a href="https://www.openstreetmap.org/way/285894405">sentiero 129</a>.</p>
+</details>
+</main>
+<script>
+const data={"points":[{"id":"P1","n":1,"x":745598.3547354084,"y":4857379.539871528,"title":"Alferello · Il poggio","note":"Sul fianco nord del poggio, circa 45 m a nord della cima. Il ripiano A1 si trova poco più in alto.","lat":43.828669735978195,"lon":12.054475211395774,"kind":"pin","dist":0,"z":854.6},{"id":"A1","n":1,"x":745593,"y":4857350,"title":"Ripiano sul poggio","note":"Circa 8–10 × 15–20 m su un poggio molto isolato. Mancano un perimetro di muri e un fossato continuo. L’origine naturale resta plausibile.","lat":43.828405923029884,"lon":12.054395152179026,"kind":"site","dist":30,"z":858.9},{"id":"A2","n":1,"x":745080,"y":4857276,"title":"Solchi paralleli","note":"Due solchi seguibili per circa 171 e 103 m fanno parte di una fascia più ampia. Possibili passaggi ripetuti o drenaggi su una frana quiescente.","lat":43.827910845888795,"lon":12.047990100774268,"kind":"path","dist":529,"z":952.8},{"id":"A3","n":1,"x":745675,"y":4858132,"title":"Pista a doppia curva","note":"Il tracciato di 191 m si alza di circa 30 m verso est. Può essere una pista forestale. Solo un breve tratto si avvicina alla viabilità riportata su OpenStreetMap.","lat":43.83540959948986,"lon":12.055772598606286,"kind":"path","dist":756,"z":790.1},{"id":"A4","n":1,"x":745139,"y":4857566,"title":"Ripiano a gradoni","note":"Superficie subpianeggiante di circa 18 × 7 m a ridosso di un sentiero. Nel 1976–78 era in un’area aperta. Possibile sistemazione agricola.","lat":43.830498676743964,"lon":12.048855687504991,"kind":"site","dist":496,"z":947.3},{"id":"A5","n":1,"x":745781,"y":4856930,"title":"Sentiero del Mulino di Patrice","note":"Tratto di 352 m fra Casina e il mulino, in parte coincidente con un sentiero della cartografia regionale. Serve da confronto.","lat":43.82456723973874,"lon":12.056537115058015,"kind":"known","dist":485,"z":938.4},{"id":"P2","n":2,"x":748317.6264899159,"y":4859370.457514375,"title":"Corneto · Il versante","note":"Sul pendio, senza un perimetro edilizio riconoscibile. La traccia B1 passa a circa 46 m. Il rudere B3 si trova più a nord-est.","lat":43.845660965551545,"lon":12.089170390524412,"kind":"pin","dist":0,"z":552.9},{"id":"B1","n":2,"x":748340,"y":4859330,"title":"Traccia sul pendio","note":"Ripiano curvo di 105 m nel bosco. Il piano centrale è molto meno inclinato del versante. Possibile pista o limite di un vecchio appezzamento.","lat":43.84528970597188,"lon":12.08942953555532,"kind":"path","dist":46,"z":574.2},{"id":"B2","n":2,"x":748360,"y":4859545,"title":"Pista verso Corneto","note":"La pista di 298 m si riconosce già nel 1976–78. Oggi le chiome la nascondono in gran parte. La distanza minima da P2 è 149 m. La foto non basta ad attribuirle un’origine medievale.","lat":43.847215970635375,"lon":12.089777854754816,"kind":"path","dist":180,"z":512.4},{"id":"B3","n":2,"x":748527.36,"y":4859727.41,"title":"Rudere di Corneto","note":"Il DBTR censisce una chiesa in disuso o diruta di 122 m², distinta dalla chiesa vicina. La foto mostra la copertura mancante. Il legame con la chiesa medievale di San Pietro resta da dimostrare.","lat":43.84879966556965,"lon":12.091941736997704,"kind":"ruin","dist":414,"z":508.8},{"id":"B4","n":2,"x":747795,"y":4858910,"title":"Tetto scomparso alle Vaglie","note":"Nel 1976–78 si vede un piccolo tetto a nord della strada, già assente nella ripresa del 2008. Il ripiano attuale potrebbe essere stato rimodellato.","lat":43.84169660704495,"lon":12.082464638310464,"kind":"site","dist":697,"z":540.2},{"id":"B5","n":2,"x":748564,"y":4859938,"title":"Sperone a nord di Corneto","note":"Poggio stretto sul ciglio della scarpata, circa 214 m a nord del rudere. Posizione interessante per il confronto storico, ma nessuna cinta leggibile. Ipotesi debole.","lat":43.850680670656686,"lon":12.092494840802603,"kind":"site","dist":619,"z":499.9},{"id":"P3","n":3,"x":746831.9726496224,"y":4853821.617413799,"title":"La Moia · Monte Fumaiolo","kind":"pin","note":"A circa 20 m a nord-est c’è una piccola cima a 1.275 m. Qui non si distinguono mura o un fossato. Esplora F1 per il rudere documentato, F2 per la spianata sotto gli alberi.","dist":0,"lon":12.068156204390911,"lat":43.796270030559135,"z":1271.4},{"id":"F1","n":3,"x":747589.25685,"y":4854708.913200001,"title":"Ca’ il Monticino","kind":"ruin","note":"Due tetti sono visibili nel 1976–78. Già nella foto del 2008 gran parte della copertura è scomparsa. Oggi si distinguono muri e vegetazione interna. La sagoma blu delimita i 299 m² censiti dal DBTR. L’età della casa resta incerta.","dist":1167,"lon":12.07796587269316,"lat":43.803994575752114,"z":1271.5},{"id":"F2","n":3,"x":745920,"y":4853265,"title":"La spianata rettangolare","kind":"site","note":"Circa 30 × 13 m, con un gradino netto a est. La foto del 1976–78 mostra terra chiara dove oggi crescono alberi. Il tratteggio indica il ripiano stimato. Possibile livellamento moderno, nessuna prova di muri.","dist":1068,"lon":12.056580881499475,"lat":43.79156909795235,"z":1204.7},{"id":"F3","n":3,"x":746882,"y":4853658,"title":"Il crinale a sud della Moia","kind":"site","note":"A 70 m dalla cima il dislivello mediano è di circa 28 m. Il crinale è stretto e percorso da un sentiero. La posizione dominante è interessante, ma mancano un recinto o un fossato riconoscibili.","dist":171,"lon":12.068701818023836,"lat":43.79478227542526,"z":1283.0},{"id":"F4","n":3,"x":746893,"y":4853786,"title":"Il bivio nel bosco","kind":"known","note":"Il tratto principale di 268 m passa a 56 m da P3. A sud del bivio corre un ramo parallelo di 52 m. Il percorso principale coincide in gran parte con i sentieri 127 e 129 riportati su OpenStreetMap.","dist":71,"lon":12.068897304324405,"lat":43.795929440789344,"z":1264.7},{"id":"F5","n":3,"x":747007,"y":4853851,"title":"Sopra il Fosso del Bugione","kind":"known","note":"Il gradino taglia il versante per 462 m e attraversa più impluvi. Segue il sentiero 129 già riportato su OpenStreetMap. Il LiDAR consente di seguirlo attraverso il bosco, senza stabilirne l’epoca.","dist":177,"lon":12.070342275928963,"lat":43.796475807496385,"z":1251.2},{"id":"F6","n":3,"x":746854.1482678498,"y":4853750.115319152,"title":"Rifugio Moia","kind":"ref","note":"Edificio di circa 48 m² presso la radura. La copertura si vede sia nelle riprese storiche sia in quelle recenti. Il DBTR lo registra in esercizio. Il piccolo rettangolo nel rilievo corrisponde al rifugio.","dist":75,"lon":12.068398533409312,"lat":43.795619765652496,"z":1267.9},{"id":"F7","n":3,"x":746625,"y":4853361,"title":"I Sassoni","kind":"rock","note":"Il blocco squadrato si alza di oltre 20 m rispetto al terreno a fianco. Le foto e la descrizione dell’Ente Parchi identificano grandi massi di una paleofrana. Anche altre forme vicine ricordano edifici.","dist":505,"lon":12.065375241572834,"lat":43.7921976565591,"z":1274.5}],"lines":[{"id":"A2","n":1,"xy":[[744950.0,4857261.0],[745000.0,4857263.0],[745040.0,4857261.0],[745060.0,4857257.0],[745100.0,4857257.5],[745120.0,4857252.5]]},{"id":"A2","n":1,"xy":[[745020.0,4857280.5],[745040.0,4857282.5],[745060.0,4857280.0],[745080.0,4857276.0],[745100.0,4857276.0],[745120.0,4857287.0]]},{"id":"A3","n":1,"xy":[[745594,4858120],[745602,4858125],[745610,4858141],[745618,4858146],[745626,4858141],[745632,4858126],[745638,4858123],[745653,4858125],[745675,4858132],[745690,4858140],[745700,4858150],[745711,4858164],[745728,4858172],[745742,4858180]]},{"id":"A5","n":1,"xy":[[745750,4856734],[745763,4856750],[745766,4856785],[745767,4856812],[745769,4856850],[745779,4856876],[745785,4856894],[745781,4856930],[745797,4856967],[745800,4857010],[745844,4857057]]},{"id":"B1","n":2,"xy":[[748302.0,4859306.0],[748310.0,4859314.0],[748320.0,4859320.5],[748330.0,4859326.0],[748340.0,4859330.0],[748350.0,4859332.6],[748360.0,4859335.0],[748370.0,4859336.0],[748379.0,4859339.0],[748386.0,4859336.0],[748394.0,4859327.0]]},{"id":"B2","n":2,"xy":[[748248.3,4859504.5],[748269.8,4859511.5],[748294.8,4859521.5],[748309.8,4859527.5],[748320.0,4859530.0],[748329.8,4859532.5],[748345.0,4859539.0],[748359.8,4859545.4],[748379.3,4859557.3],[748399.1,4859567.2],[748419.3,4859584.7],[748434.9,4859600.0],[748450.0,4859618.0],[748464.0,4859631.0],[748476.3,4859637.3],[748487.0,4859644.1],[748499.0,4859655.0]]},{"id":"F1","n":3,"xy":[[747598.34,4854700.13],[747577.85,4854703.48],[747580.17,4854717.7],[747600.66,4854714.34],[747598.34,4854700.13]],"polygon":true},{"id":"F2","n":3,"xy":[[745910.3,4853251.6],[745923.0,4853249.1],[745928.7,4853278.6],[745916.0,4853281.1],[745910.3,4853251.6]],"polygon":true,"approx":true},{"id":"F4","n":3,"xy":[[746870,4853931],[746873,4853912],[746873,4853876],[746878,4853855],[746883,4853846],[746891,4853820],[746893,4853805],[746893,4853786],[746901,4853773],[746905,4853762],[746915,4853744],[746921,4853728],[746937,4853702],[746944,4853686],[746946,4853679]]},{"id":"F4","n":3,"xy":[[746893,4853786],[746892,4853764],[746900,4853758],[746908,4853745],[746909,4853740]]},{"id":"F5","n":3,"xy":[[746960,4853680],[746962,4853695],[746962,4853722],[746964,4853750],[746969,4853762],[746977,4853778],[746990,4853793],[746995,4853817],[747003,4853825],[747015,4853828],[747013,4853834],[747008,4853843],[747007,4853851],[747017,4853888],[747018,4853891],[747028,4853894],[747033,4853899],[747029,4853903],[747025,4853912],[747024,4853930],[747027,4853945],[747032,4853959],[747033,4853967],[747039,4853979],[747045,4853986],[747051,4853990],[747064,4853989],[747081,4853984],[747099,4853976],[747112,4853975],[747121,4853970],[747137,4853973],[747142,4853973],[747144,4853972],[747150,4853964]]},{"id":"F6","n":3,"xy":[[746858.66,4853748.26],[746852.05,4853745.71],[746849.64,4853751.97],[746856.25,4853754.52],[746858.66,4853748.26]],"polygon":true},{"id":"B3","n":2,"xy":[[748519.58,4859731.05],[748536.05,4859731.38],[748536.15,4859726.03],[748532.39,4859725.95],[748532.44,4859723.27],[748519.73,4859723.01],[748519.58,4859731.05]],"polygon":true}],"centers":[[745600,4857380],[748320,4859370],[746832,4853822]]};
+const $=id=>document.getElementById(id), cv=$('canvas'), ctx=cv.getContext('2d'),colors={rock:'#735734',ruin:'#2156a2',known:'#00695e',path:'#00695e',pin:'#172d35',site:'#b94718',ref:'#2156a2'},kinds={rock:'Forma naturale',ruin:'Rudere censito',known:'Sentiero cartografato',path:'Traccia lineare',site:'Sito da verificare',ref:'Edificio censito',pin:'Centro della zona'};
+let area=1,layer=0,W,H,ratio,zoom=1,dx=0,dy=0,selected=null,labels=[],cache={},pts=[],lines=[],drag=null;
+const scope=()=>Math.min(W,H), k=()=>scope()*zoom/2000;
+function pos(x,y){const [u,v]=data.centers[area-1];return [W/2+dx+(x-u)*k(),H/2+dy+(v-y)*k()]}
+function coords(px,py){const [x,y]=data.centers[area-1];$('xy').textContent='E '+Math.round(x+(px-W/2-dx)/k())+'   ·   N '+Math.round(y-(py-H/2-dy)/k())+' m'}
+function poly(p){ctx.beginPath();p.forEach((v,i)=>{if(i)ctx.lineTo(...v);else ctx.moveTo(...v)})}
+const inset={2:['corneto',748527,4859727],3:['monticino',747589,4854709]};
+let access=0;
+function raster(file){
+ if(!cache[file]){
+  const im=new Image();
+  cache[file]=im;im.onload=paint;im.onerror=()=>{im.broken=true;paint()};
+  im.src='maps/'+file+'.webp'
+ }
+ const im=cache[file];im.access=++access;
+ const keys=Object.keys(cache);
+ if(keys.length>4)delete cache[keys.sort((a,b)=>cache[a].access-cache[b].access)[0]];
+ return im
+}
+function paint(){
+ if(!W||!H)return;const s=scope()*zoom,x0=(W-s)/2,y0=(H-s)/2;
+ dx=Math.min(Math.max(0,-x0),Math.max(Math.min(0,x0),dx));dy=Math.min(Math.max(0,-y0),Math.max(Math.min(0,y0),dy));
+ ctx.clearRect(0,0,W,H);
+ const which=layer===3?[2,1]:[layer],names=['dtm','recent','old'];
+ const sep=W*Number($('swipe').value)/100;
+ let loaded=true,broken=false;
+ for(const i of which){
+  const img=raster(area+'-'+names[i]);
+  if(!img.complete||!img.naturalWidth){loaded=false;broken=broken||img.broken;continue}
+  ctx.save();
+  if(layer===3){ctx.beginPath();ctx.rect(i===2?0:sep,0,i===2?sep:W-sep,H);ctx.clip()}
+  ctx.drawImage(img,x0+dx,y0+dy,s,s);
+  if(i===1&&inset[area]&&zoom>=3){
+   const [key,ex,ny]=inset[area], [left,top]=pos(ex-105,ny+105),w=210*k();
+   if(left<W&&top<H&&left+w>0&&top+w>0){
+    const detail=raster(key);
+    if(detail.complete&&detail.naturalWidth)ctx.drawImage(detail,left,top,w,w)
+   }
+  }
+  ctx.restore()
+ }
+ $('layerStatus').textContent=broken?'Immagine non disponibile. Ricarica la pagina.':loaded?'':'Caricamento…';
+ if(layer===3){ctx.fillStyle='white';ctx.fillRect(sep-1,0,2,H);ctx.fillStyle='#153e38';ctx.fillRect(sep,0,1,H)}
+ const len=[1000,500,250,200,100,50,25,20,10,5,2,1].find(v=>v*k()<=Math.min(W*.25,127))||1;
+ $('scale').textContent=len+' m';$('bar').style.width=len*k()+'px';coords(W/2,H/2);
+ labels=[];if(!$('marks').checked)return;
+ ctx.lineJoin='round';ctx.lineCap='round';
+ for(const l of lines){
+  const p=pts.find(t=>t.id===l.id);poly(l.xy.map(v=>pos(...v)));
+  const active=p===selected;
+  if(l.polygon){
+   if(zoom<3)continue;
+   ctx.save();if(l.approx)ctx.setLineDash([6,5]);
+   ctx.strokeStyle='#ffffffee';ctx.lineWidth=3.7;ctx.stroke();
+   ctx.strokeStyle=colors[p.kind];ctx.lineWidth=1.6;ctx.stroke();ctx.restore();continue
+  }
+  ctx.strokeStyle='#fffffff2';ctx.lineWidth=active?6:4.7;ctx.stroke();
+  ctx.strokeStyle=colors[p?.kind||'path'];ctx.lineWidth=active?3.5:2.5;ctx.stroke()
+ }
+ const ordered=[...pts].sort((a,b)=>(b===selected)-(a===selected));
+ for(const p of ordered){
+  let [x,y]=pos(p.x,p.y);
+  const contour=lines.find(l=>l.id===p.id&&l.polygon);
+  if(contour&&zoom>=4){const edge=contour.xy.slice().sort((a,b)=>b[0]+b[1]-a[0]-a[1])[0];[x,y]=pos(...edge)}
+  if(x<-5||x>W+5||y<-5||y>H+5)continue;
+  const col=colors[p.kind];let u,v;
+  for(const [a,b] of [[29,-24],[-24,22],[24,22],[-24,-21],[0,-39],[0,39],[50,0],[-50,0]]){
+   u=Math.min(W-21,Math.max(21,x+a));v=Math.min(H-15,Math.max(15,y+b));
+   if(!labels.some(q=>Math.abs(q.u-u)<40&&Math.abs(q.v-v)<30)&&!(u>W-72&&v<183)&&!(u<67&&v<75)&&!(u<162&&v>H-65))break
+  }
+  labels.push({p,x,y,u,v})
+ }
+ for(const {p,x,y,u,v} of [...labels].reverse()){
+  const col=colors[p.kind];poly([[x,y],[u,v]]);ctx.strokeStyle='white';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,p===selected?5.5:4,0,Math.PI*2);ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=1.6;ctx.stroke();
+  ctx.beginPath();ctx.roundRect(u-16,v-11,32,22,6);ctx.fill();ctx.lineWidth=p===selected?2.5:1.2;ctx.stroke();
+  ctx.fillStyle='white';ctx.font='bold 13px system-ui';ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillText(p.id,u,v)
+ }
+}
+function resize(){const old=scope()||1;W=cv.clientWidth;H=cv.clientHeight;ratio=Math.min(window.devicePixelRatio||1,2.5);dx*=scope()/old;dy*=scope()/old;cv.width=W*ratio;cv.height=H*ratio;ctx.setTransform(ratio,0,0,ratio,0,0);paint()}
+function magnify(mult,x=W/2,y=H/2){let z=Math.min(32,Math.max(1,zoom*mult));dx=(dx+W/2-x)*z/zoom+x-W/2;dy=(dy+H/2-y)*z/zoom+y-H/2;zoom=z;paint()}
+function fit(){zoom=1;dx=0;dy=0;paint()}
+function drawInfo(p){
+ const co=p.lat.toFixed(6)+', '+p.lon.toFixed(6);
+ $('info').innerHTML='<div class="row"><span class="kicker" style="color:'+colors[p.kind]+'">'+p.id+' · '+kinds[p.kind]+'</span><span class="coords">'+p.z.toFixed(1).replace('.',',')+' m s.l.m.</span></div><h2>'+p.title+'</h2><p>'+p.note+'</p><div class="row coords"><span>'+co+'</span><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+co.replace(' ','')+'">Google Maps</a></div>';
+ [...$('list').children].forEach((el,i)=>el.classList.toggle('active',p===pts[i]))
+}
+function select(p,focus=true){
+ selected=p;drawInfo(p);syncLink();if(!focus)return fit();
+ $('marks').checked=true;
+ const xy=lines.filter(l=>l.id===p.id).flatMap(l=>l.xy).concat([[p.x,p.y]]),xs=xy.map(v=>v[0]),ys=xy.map(v=>v[1]);
+ const x=(Math.min(...xs)+Math.max(...xs))/2,y=(Math.min(...ys)+Math.max(...ys))/2;
+ zoom=2000/Math.max(p.kind==='pin'?340:['F1','F2','B3','F6'].includes(p.id)?99:155,(Math.max(...xs)-Math.min(...xs))*1.45,(Math.max(...ys)-Math.min(...ys))*1.45);
+ dx=dy=0;const [px,py]=pos(x,y);dx=W/2-px;dy=H/2-py;paint()
+}
+function syncLink(){
+ if(!selected)return;
+ const q=new URLSearchParams();
+ q.set('zona',area);
+ if(selected.kind!=='pin')q.set('p',selected.id);
+ if(layer)q.set('vista',layer);
+ try{history.replaceState(null,'','?'+q)}catch{}
+}
+function changeLayer(i){layer=i;flag('layers',layer);$('merge').hidden=i!==3;syncLink();paint()}
+$('swipe').oninput=paint;
+function flag(id,i){[...$(id).children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i))}
+function switchZone(n){
+ area=n;pts=data.points.filter(p=>p.n===area);lines=data.lines.filter(l=>l.n===area);flag('zones',area-1);
+ $('list').replaceChildren();$('marks').checked=true;
+ for(const p of pts){
+  const b=document.createElement('button');b.innerHTML='<span class="badge" style="--col:'+colors[p.kind]+'">'+p.id+'</span><span class="txt">'+p.title+'<small>'+kinds[p.kind]+(p.dist?' · '+p.dist+' m da P'+area:'')+'</small></span><span>›</span>';b.onclick=()=>{select(p);if(innerWidth<850)$('tools').scrollIntoView({block:'start',behavior:'smooth'})};$('list').appendChild(b)
+ }
+ $('list').scrollTop=0;select(pts.find(p=>p.kind==='pin'),false)
+}
+[...$('zones').children].forEach((b,i)=>b.onclick=()=>switchZone(i+1));
+[...$('layers').children].forEach((b,i)=>b.onclick=()=>changeLayer(i));
+$('fit').onclick=fit;$('zin').onclick=()=>magnify(1.7);$('zout').onclick=()=>magnify(1/1.7);$('marks').onchange=paint;
+const touches=new Map();
+function touchesInfo(){
+ const [[x,y],[u,v]=[x,y]]=touches.values();return [(x+u)/2,(y+v)/2,Math.hypot(u-x,v-y)]
+}
+const pointer=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);touches.set(e.pointerId,pointer(e));drag=touches.size===1?pointer(e):null};
+cv.onpointermove=e=>{
+ const [x,y]=pointer(e);if(!touches.has(e.pointerId)){coords(x,y);return}
+ const [a,b,c]=touchesInfo();touches.set(e.pointerId,[x,y]);const [u,v,w]=touchesInfo();
+ if(drag&&Math.hypot(drag[0]-x,drag[1]-y)>4)drag=null;
+ dx+=u-a;dy+=v-b;if(c>2&&w>2)magnify(w/c,u,v);else paint()
+};
+cv.onpointerup=e=>{touches.delete(e.pointerId);if(drag){
+ const [x,y]=pointer(e);const hit=labels.find(t=>Math.abs(t.u-x)<18&&Math.abs(t.v-y)<14)||labels.find(t=>Math.hypot(t.x-x,t.y-y)<9);
+ if(hit)select(hit.p)
+}drag=null};
+cv.onpointercancel=e=>{touches.delete(e.pointerId);drag=null};
+cv.addEventListener('wheel',e=>{e.preventDefault();magnify(Math.exp(-Math.max(-300,Math.min(300,e.deltaY))*.002),...pointer(e))},{passive:false});
+cv.ondblclick=e=>magnify(1.7,...pointer(e));
+cv.onkeydown=e=>{if(['+','=','-','0','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();if(e.key==='+'||e.key==='=')magnify(1.6);if(e.key==='-')magnify(1/1.6);if(e.key==='0')fit();if(e.key==='ArrowLeft')dx+=55;if(e.key==='ArrowRight')dx-=55;if(e.key==='ArrowUp')dy+=55;if(e.key==='ArrowDown')dy-=55;paint()};
+const args=new URLSearchParams(location.search);
+const focusPoint=data.points.find(p=>p.id===args.get('p')),zone=Number(args.get('zona')),mode=Number(args.get('vista'));
+layer=[0,1,2,3].includes(mode)?mode:0;
+flag('layers',layer);$('merge').hidden=layer!==3;
+resize();switchZone(focusPoint?.n||([1,2,3].includes(zone)?zone:1));
+if(focusPoint&&focusPoint.kind!=='pin')select(focusPoint);
+new ResizeObserver(resize).observe($('viewport'));
+</script></body></html>
