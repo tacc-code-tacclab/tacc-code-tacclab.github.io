@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>San Leo · Atlante LiDAR | Cristian Taccioli</title>
+<meta name="description" content="Esplora 30 km² di Valmarecchia. LiDAR a 50 cm, ortofoto del 2022, carta del 1853 e profili interattivi dal colle dei Quattro Venti a Monte San Severino.">
+<link rel="canonical" href="https://tacc-code-tacclab.github.io/simulations/san-leo-lidar/">
+<meta property="og:title" content="San Leo · Atlante LiDAR">
+<meta property="og:image" content="https://tacc-code-tacclab.github.io/simulations/san-leo-lidar/preview.webp">
+<meta property="og:description" content="Il terreno sotto il bosco di Monte San Severino, la rupe della fortezza e le conche nei gessi.">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preload" href="map/small.webp" as="image">
+<style>
+*{box-sizing:border-box} :root{--ink:#163c39;--l:#d9e0db;--muted:#526a63;--bg:#fcfbf7;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace}
+body{margin:0;color:var(--ink);background:var(--bg);height:100vh;height:100dvh;font:15px/1.44 'Segoe UI',Arial,sans-serif;display:grid;grid-template-columns:clamp(325px,26vw,410px) 1fr;overflow:hidden}
+button{color:inherit;font:inherit;cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation}
+button:hover{background:#e8eeea}button:focus-visible,canvas:focus-visible{outline:3px solid #efa12b;outline-offset:-3px}
+aside{min-height:0;position:relative;display:flex;flex-direction:column;border-right:1px solid #bdc9c4;box-shadow:0 0 30px #102e2617;z-index:2}
+header{margin:0 24px;border-bottom:1px solid var(--l);padding:22px 0 17px}
+sup{font-size:.64em}
+h1{font:normal 45px/.98 Georgia,serif;letter-spacing:-.04em;margin:8px 0}h1 small{font:600 11px var(--mono);letter-spacing:.065em;margin-left:9px}
+small,.eyebrow{font:700 11px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.08em}
+header p,.eyebrow{margin:0;color:var(--muted)}
+header p{font-size:13px}#detail{padding:18px 24px 12px}
+h2{font:normal 25px/1.09 Georgia,serif;letter-spacing:-.025em;margin:0}
+#detail>div{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#detail p{font-size:14px;line-height:1.48;margin:9px 0}
+#coord{font:12px var(--mono);color:var(--muted)}
+.badge{font:700 14px/26px var(--mono);width:26px;height:26px;flex-shrink:0;border-radius:50%;display:inline-block;background:var(--b);text-align:center;color:#fff}
+#focus{margin-top:5px;font-weight:650;font-size:13px;border-bottom:1px solid #62857c}
+#rows{overflow:auto;min-height:120px;scrollbar-width:thin;padding:0 15px 3px;flex:auto}
+.navheading{padding:10px 24px;display:flex;justify-content:space-between;border-top:1px solid var(--l)}
+#rows button{width:100%;display:flex;align-items:center;text-align:left;gap:12px;padding:7px 10px;font-size:14px;font-weight:500;line-height:1.12;border-radius:5px}
+#rows button[aria-pressed=true]{background:#e4ece8;font-weight:700}
+#rows .badge{font-size:12px;width:22px;line-height:22px;height:22px}
+#rows i{font:11.5px var(--mono);white-space:nowrap;margin-left:auto;color:var(--muted)}
+footer{padding:12px 24px 15px;border-top:1px solid var(--l);font-size:12px;line-height:1.4;color:var(--muted)}
+#credits{font-size:12px;font-weight:650;text-decoration:underline;text-underline-offset:2px;margin-top:3px}
+main{position:relative;overflow:hidden;isolation:isolate;background-color:#dbe2dd;background-image:repeating-linear-gradient(45deg,#c7d5ce 0 1px,transparent 1px 9px)}
+canvas{display:block;position:absolute;inset:0;cursor:grab;touch-action:none;width:100%;height:100%}canvas:active{cursor:grabbing}
+.float{background:#fffef9fa;box-shadow:0 3px 15px #11292224,0 0 0 1px #1c3e341c;border-radius:8px}
+nav{display:flex;position:absolute;left:18px;top:17px;padding:4px;gap:3px;z-index:2}
+nav button,.toggles button{padding:8px 13px;font-size:13px;font-weight:650;border-radius:5px}
+nav button[aria-pressed=true]{color:white;background:var(--ink)}
+.toggles{display:flex;position:absolute;left:18px;top:70px;padding:3px;gap:2px}
+.toggles button{padding:5px 9px;font-size:12px;display:flex;align-items:center;gap:6px;color:#516661}
+.toggles button:before{content:' ';display:inline-block;height:10px;width:10px;border:1px solid #627d74;border-radius:3px}
+.toggles button[aria-pressed=true]:before{background:#136a60;box-shadow:inset 0 0 0 1.5px #fff}
+.tools{position:absolute;right:17px;top:17px;display:flex;flex-direction:column;width:42px}
+.tools button{height:42px;display:grid;place-items:center;font-size:24px;line-height:1}.tools button+button{border-top:1px solid var(--l)}
+.tools button:first-child{border-radius:8px 8px 0 0}.tools button:last-child{border-radius:0 0 8px 8px}
+#north{position:absolute;right:18px;top:198px;text-align:center;padding:6px 9px 2px;font:700 12px var(--mono);pointer-events:none}
+#legend{position:absolute;left:18px;bottom:40px;padding:9px 13px 10px;display:grid;gap:6px;max-width:min(86%,390px);font-size:12px;line-height:1.35;pointer-events:none}
+#legend strong{font-weight:650}
+#legrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:11.5px}#legrow span{display:inline-flex;align-items:center;gap:5px}#legrow i{width:21px;border-top:3px solid #d58200}
+#legrow i.c{border-top:3px dashed #923aa2}#legrow i.f{border-top:3px dotted #923aa2}
+#bar{display:flex;align-items:center;gap:6px}#bar i{display:block;width:75px;border:2px solid var(--ink);border-top:0;height:6px}
+#notes{font:11px/1.25 var(--mono);display:flex;align-items:center;gap:8px}
+#elev{height:9px;width:95px;background:linear-gradient(90deg,#97aaa2,#a8b598,#c4b598,#d6c6b5);border-radius:2px}
+#bottom{position:absolute;bottom:0;left:0;right:0;font:11px var(--mono);padding:7px 14px;display:flex;justify-content:space-between;gap:10px;background:#0b2928ed;color:#f7fbf9;pointer-events:none}
+dialog{max-width:min(500px,93vw);max-height:88dvh;overflow:auto;background:var(--bg);color:var(--ink);border:0;border-radius:12px;padding:25px;box-shadow:0 10px 30px #0003}
+dialog::backdrop{background:#0b282b76}dialog button{background:var(--ink);color:#fff;padding:8px 18px;font-size:14px;border-radius:5px}
+dialog button:hover{background:#28665e}dialog p{font-size:14px}
+#mobilesel,#mobinfo{display:none}
+[hidden]{display:none!important}
+@media(min-width:761px) and (max-height:720px){header{padding:12px 0}h1{font-size:34px;margin:6px 0}#detail{padding:13px 22px 10px}#detail p{line-height:1.33;margin:6px 0}footer{padding:10px 22px}}
+@media(max-width:760px){
+ body{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+ main{grid-row:1}aside{grid-row:2;max-height:41dvh;overflow:auto;border:0}
+ header{display:flex;align-items:center;gap:7px;justify-content:space-between;margin:0 14px;padding:10px 0 7px}
+ h1{font:normal 23px/1.1 Georgia,serif;white-space:nowrap;margin:0}header>*:not(h1),h1 small,footer,#rows,.navheading{display:none}
+ header #mobilesel{display:block;min-width:0;flex:1;background:#e6eeea;color:var(--ink);font:600 13px 'Segoe UI',sans-serif;border:0;padding:7px;border-radius:6px}
+ header #mobinfo{display:block;font:bold 16px Georgia,serif;border:1px solid #64807c;width:26px;height:26px;border-radius:50%}
+ h2{font-size:20px}#detail{padding:9px 14px 12px}#detail p{font-size:13px;line-height:1.34;margin:5px 0}#detail>div{margin-bottom:5px}
+ #coord{font-size:11.5px}#focus{font-size:12px;margin-top:0}
+ nav,.toggles{left:10px;top:10px}nav button{padding:7px 10px;font-size:12px}
+ .toggles{top:55px}.tools{right:10px;top:10px;width:37px}.tools button{height:37px}
+ #north{top:171px;right:10px;padding:3px 7px 1px}
+ #legend{bottom:41px;left:10px;font-size:11px;padding:6px 9px;gap:3px;max-width:min(365px,94%);line-height:1.25}
+ #notes{display:none}#legrow{font-size:10px;gap:7px}#legrow i{width:16px}
+ #bottom{font-size:10px;padding:6px 10px}#bottom span:last-child{display:none}
+}
+@media(max-height:520px){aside{overflow:auto}#legend{bottom:30px}#notes,#north,#mode{display:none}#rows{min-height:200px}}
+a{color:#006358;text-underline-offset:3px}
+a:focus-visible,button:focus-visible{outline:2px solid #be5412;outline-offset:2px}
+header .eyebrow,footer,.phead{display:flex;justify-content:space-between;align-items:center}
+header .eyebrow .back{text-decoration:none;font-weight:bold}
+header .eyebrow .back:hover{text-decoration:underline}
+footer a,#credits{font-size:12px;font-weight:650;margin-top:0;color:#006358;text-underline-offset:3px}
+#focus,#profile-button{margin-top:0;background:#e4ede8;color:#18554c;border:none;padding:6px 11px;border-radius:6px;font-size:12px;font-weight:650}
+#profile-button{margin-left:7px;color:#fff;background:#124c44}
+#profile-button:hover{background:#237463}
+#focus:hover{background:#d0dfd6}
+#cross{padding-top:12px}
+.phead{font-size:12px;gap:6px;color:#21544e}
+.phead:last-child{font:11.5px var(--mono);letter-spacing:-.02em}
+.phead small{font-size:10px}
+#switch-dir{color:#00645e;border-bottom:1px solid #90b2a1}
+.trace{position:relative;margin:7px 4px;height:68px}
+.trace svg,.trace input{position:absolute;inset:0;width:100%;height:100%;margin:0;overflow:visible}
+.trace input{opacity:0;cursor:crosshair;touch-action:none}
+.trace:focus-within{outline:2px solid #a34a15}
+#cdepth{color:#02567a;max-width:330px;font-size:11.6px;font-weight:600}
+#loading{position:absolute;bottom:40px;right:15px;z-index:2;background:#103731ed;color:white;pointer-events:none;border-radius:6px;font-size:11.5px;padding:5px 9px}
+dialog{max-width:min(610px,94vw);max-height:85dvh}
+dialog h3{margin:18px 0 7px;font:normal 20px Georgia,serif}
+dialog h2{padding-right:34px}
+dialog p{margin:10px 0}
+dialog .dismiss{position:sticky;top:0;float:right;z-index:3}
+dialog .dismiss button{font-size:20px;line-height:1;padding:6px 9px}
+.links{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.links a{background:#e2ece6;color:#10534b;text-decoration:none;padding:7px 9px;font-size:13px;font-weight:600;border-radius:6px}
+.links a:hover{background:#c9e2d5}
+@media(min-width:761px) and (max-height:620px){aside{overflow:auto}}
+@media(max-width:760px){
+ header .eyebrow{display:flex}
+ header .eyebrow>span,header .back span{display:none}
+ header .back{font:600 19px/1 Arial;padding:4px 2px}
+ #focus,#profile-button{font-size:12px;padding:5px 10px}
+ #cross{padding-top:6px}
+ .trace{height:52px;margin:4px}
+ #loading{bottom:29px;right:8px;font-size:10px;padding:4px 7px}
+ #cdepth{font-size:10px}
+ #detail{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+ nav button{padding:8px 10px}
+ #mobilesel{max-width:60%}
+ #bottom{padding-bottom:max(6px,env(safe-area-inset-bottom))}
+ #legend{bottom:max(34px,calc(26px + env(safe-area-inset-bottom)))}
+}
+@media(max-width:400px){.toggles button{padding:6px 7px;font-size:11.5px}header{margin:0 10px}#legend{max-width:90%}#legend #mode{max-width:115px}#mobileSel{font-size:11px}}
+@media(max-width:355px){.toggles button{padding:5px 4px}nav button{padding:7px 8px}#north{display:none}}
+@media(max-width:760px){#bottom span:nth-child(2){font-size:0}#bottom span:nth-child(2):after{font-size:10px;content:"RER · CC BY 4.0"}#cursor{white-space:nowrap}footer{padding:9px 14px}#legend{bottom:calc(30px + env(safe-area-inset-bottom))}#mobinfo{flex-shrink:0}}
+@media(max-height:713px) and (max-width:760px){footer{display:none}aside{max-height:44dvh}}
+@media(max-width:340px){#bottom span:nth-child(2):after{font-size:9px;}header{gap:4px}#mobilesel{max-width:55%}}
+#detail #coord{display:block}
+#detail #coord:has(+p[hidden]){display:none}
+</style></head>
+<body>
+<aside>
+<header><div class="eyebrow"><a class="back" href="../#san-leo-lidar" aria-label="Torna alle simulazioni">← <span>Simulazioni</span></a><span>Valmarecchia</span></div><h1>San Leo<small>Atlante LiDAR</small></h1><p>30 km² &nbsp;·&nbsp; Passo di 50 cm &nbsp;·&nbsp; Febbraio 2022</p><select id="mobilesel" aria-label="Scegli un punto"></select><button id="mobinfo" aria-label="Guida e fonti">i</button></header>
+<section id="detail" aria-live="polite"></section>
+<div class="navheading eyebrow">Punti di lettura<span>Distanza da P</span></div>
+<div id="rows"></div>
+<footer><button id="credits">Guida, dati e fonti</button><a href="San_Leo_LiDAR.pdf" target="_blank" rel="noopener">Relazione PDF</a></footer>
+</aside>
+<main id="map"><div id="loading" role="status" hidden></div>
+<noscript>Attiva JavaScript per esplorare la carta o <a href="San_Leo_LiDAR.pdf">apri la relazione PDF</a>.</noscript><canvas id="cv" tabindex="0" aria-label="Carta interattiva di San Leo. Usa le frecce per spostarti e i tasti più o meno per lo zoom."></canvas>
+<nav class="float" aria-label="Livello di sfondo"><button data-t="0">LiDAR</button><button data-t="1">Ortofoto</button><button data-t="2">Carta 1853</button></nav>
+<div class="toggles float"><button id="points" aria-pressed="true">Punti</button><button id="lines" aria-pressed="true">Tracce</button><button id="sinks" aria-pressed="false" title="Mostra le depressioni del terreno rilevate automaticamente">Conche</button></div>
+<div class="tools float">
+<button aria-label="Aumenta zoom" title="Avvicina" id="zplus">+</button>
+<button aria-label="Diminuisci zoom" title="Allontana" id="zminus">−</button>
+<button title="Area completa" aria-label="Area completa" id="extent"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 7V2H7M13 2H18V7M18 13V18H13M7 18H2V13"/></svg></button>
+<button title="Inquadratura iniziale" aria-label="Vista iniziale" id="home"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 10L11 3L20 10M5 8V19H17V8"/></svg></button></div>
+<div class="float" id="north">N<br><svg width="21" height="29" viewBox="0 0 21 29" fill="currentColor" aria-hidden="true"><path d="M10.5 0L20 28L10.5 21L1 28Z"/><path fill="#fff" d="M10.5 6L17.6 24.7L10.5 19.5Z"/></svg></div>
+<div id="legend" class="float">
+<div id="cdepth" hidden></div><div id="bar"><i></i><strong></strong><span id="mode"></span></div><div id="notes"><span>Tinta per quota</span><span>204 m</span><i id="elev"></i><span>818 m</span></div>
+<div id="legrow"><span><i></i>Arco incerto</span><span><i class="c"></i>Contatto</span><span><i class="f"></i>Faglia</span></div>
+</div>
+<div id="bottom"><span id="cursor"></span><span>Regione Emilia-Romagna · CC BY 4.0</span><span>EPSG 7791</span></div>
+</main>
+<dialog id="help" aria-labelledby="modal-title"><form method="dialog" class="dismiss"><button aria-label="Chiudi">×</button></form>
+<h2 id="modal-title">San Leo sotto il bosco</h2>
+<div class="links"><a href="San_Leo_LiDAR.pdf" target="_blank" rel="noopener">Relazione PDF · 7 pagine</a><a href="data/San_Leo.kml" download>Google Earth · KML</a></div>
+<h3>Come leggere la mappa</h3>
+<p>Seleziona un punto per ingrandirlo. Trascina la carta e usa la rotella, due dita o i tasti + e − per cambiare scala. Il quadrato mostra i 30 km², la casa ripristina la vista iniziale. I pulsanti Punti e Tracce nascondono o mostrano le annotazioni.</p>
+<p>Il pulsante <b>Profilo</b> apre le sezioni altimetriche disponibili. Trascina il cursore sul grafico per seguire la quota sulla mappa. Il comando <b>Conche</b> mostra 900 depressioni rilevate automaticamente, alcune dovute a strade, edifici o errori del modello. Seleziona un cerchio azzurro per misurarne profondità e superficie.</p><p>Il fondo LiDAR combina ombreggiatura, pendenza e rilievo locale con una tinta altimetrica indicativa. Le celle misurano 50 cm. L’ortofoto ha un dettaglio variabile secondo l’area. La carta ottocentesca in scala 1:50.000 si presta al confronto tra luoghi, con possibili scarti di posizione.</p>
+<p>I simboli sono riferimenti per la lettura del terreno. Il tratto arancione è un’interpretazione della forma presso A. Le due linee viola sono estratti della carta geologica regionale. Il modello non data le forme e non dimostra l’esistenza di un tesoro. Le aree di frana e le cavità possono essere pericolose. Questa carta non è una guida di accesso.</p>
+<p>Il nord è quello del reticolato RDN2008 / UTM 32N. Coordinate geografiche WGS84. Le distanze sono in linea d’aria dal punto P. Per il metodo e le verifiche storiche si rimanda alla relazione.</p>
+<h3>Berengario II a San Leo</h3>
+<p>Nel 962 Berengario II si rifugiò a San Leo. Alla fine dell’assedio di Ottone I il re fu deportato in Baviera. Secondo il <a target="_blank" rel="noopener" href="https://www.comune.ortasangiulio.no.it/Guidaalpaese?IDCat=8740&amp;IDPagina=56540">Comune di Orta San Giulio</a>, Willa aveva portato il tesoro del palazzo di Pavia sull’isola di San Giulio, dove Ottone se ne impadronì. Non ci sono riscontri che colleghino le forme osservate a un deposito di preziosi.</p>
+<h3>Misure e dati aperti</h3>
+<p>Le conche sono aree contigue di almeno 4 m² con dislivello di riempimento di almeno 10 cm e massimo di almeno 25 cm. La profondità è riferita alla soglia di uscita in superficie, sul DTM filtrato con sigma di 0,5 m. Il punto X è un probabile artefatto. Il rilievo non stabilisce la presenza di gallerie.</p>
+<div class="links"><a href="data/Settori.csv" download>10 zone · CSV</a><a href="data/Settori.geojson" download>Zone · GeoJSON</a><a href="data/Arco_e_geologia.geojson" download>Arco e geologia · GeoJSON</a><a href="data/Arco_A.csv" download>Traccia A · CSV</a><a href="data/Sezioni.csv" download>Sezioni · CSV</a><a href="data/Profilo_Q.csv" download>Profilo Q · CSV</a><a href="data/Conche_grezze.csv" download>Conche grezze · CSV</a></div>
+<h3>Fonti cartografiche</h3><p>Regione Emilia-Romagna, <a href="https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/altimetria/layer-3" target="_blank" rel="noopener">DTM RER 2022</a> (CGR S.p.A.), <a href="https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/cartografia-di-base/immagini/layer-10" target="_blank" rel="noopener">ortofoto 2022</a>, <a href="https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/cartografia-di-base/cartografia-storica/layer" target="_blank" rel="noopener">Carta Storica Regionale del 1853</a> e <a href="https://geoportale.regione.emilia-romagna.it/servizi/servizi-ogc/elenco-capabilities-dei-servizi-wms/informazioni-geoscientifiche/geologia/service" target="_blank" rel="noopener">Carta geologica 1:10.000</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.it" target="_blank" rel="noopener">CC BY 4.0</a>. Ritagli, mosaico e rielaborazioni cartografiche. Confronto visivo con il DTM 1×1 m del Piano Straordinario di Telerilevamento del Ministero dell’Ambiente, consultato tramite i servizi regionali. Elaborazione del 30 dicembre 2026.</p>
+<p><a href="../lidar/?zona=3">Esplora anche Alfero e il Monte Fumaiolo →</a></p><form method="dialog"><button>Chiudi</button></form></dialog>
+<script>
+const data={
+  "sites": [
+    {
+      "id": "P",
+      "name": "Quattro Venti",
+      "x": 970.36576,
+      "y": 733.19688,
+      "lat": 43.895622,
+      "lon": 12.348887,
+      "dist": 0,
+      "span": 290,
+      "text": "Il punto indicato è sul pendio boscoso, a 618,6 m. La sommità locale è 22 m più a sud-est. Entro 50 m non emerge una conca chiusa che superi le soglie di analisi. Le fasce sul versante nord-ovest sono poco marcate.",
+      "color": "#354990"
+    },
+    {
+      "id": "Q",
+      "name": "Gradoni nel bosco",
+      "x": 899,
+      "y": 665,
+      "lat": 43.895035,
+      "lon": 12.347965,
+      "dist": 99,
+      "span": 150,
+      "text": "A sud-ovest del punto iniziale si distinguono risalti paralleli che cambiano direzione insieme al versante. La spaziatura di circa 4–5 m lungo un profilo è compatibile con sistemazioni agrarie o forestali. Nessuna pianta chiusa riconoscibile.",
+      "color": "#A04B16"
+    },
+    {
+      "id": "A",
+      "name": "San Severino ovest",
+      "x": 1191.25,
+      "y": 1484.25,
+      "lat": 43.902292,
+      "lon": 12.352011,
+      "dist": 783,
+      "span": 180,
+      "text": "Sotto gli alberi, un ripiano arcuato lungo circa 73 m aggira la cima a 640 m. È leggibile anche nel DTM ministeriale a 1 m. La vicinanza a un contatto geologico e a una faglia lascia aperta un’origine naturale. Possibile anche una pista, senza datazione.",
+      "color": "#00665F"
+    },
+    {
+      "id": "B",
+      "name": "San Severino est",
+      "x": 1422.25,
+      "y": 1485.75,
+      "lat": 43.902221,
+      "lon": 12.354884,
+      "dist": 878,
+      "span": 200,
+      "text": "La cima orientale raggiunge 658,2 m. Le descrizioni escursionistiche riferiscono qui una croce e resti di strutture. Si trova 231 m a est di A. Il modello non restituisce da solo una pianta certa dei ruderi.",
+      "color": "#A04B16"
+    },
+    {
+      "id": "C",
+      "name": "Rupe nordorientale",
+      "x": 594,
+      "y": 1125,
+      "lat": 43.899281,
+      "lon": 12.344406,
+      "dist": 543,
+      "span": 520,
+      "text": "Settore del crollo del 27 febbraio 2014, sul lato storico verso Sant’Igne. Prima della frana erano documentati anfratti naturali. Il simbolo indica il settore generale, senza localizzare una porta o un ingresso. Pareti e detriti instabili.",
+      "color": "#195C84"
+    },
+    {
+      "id": "D",
+      "name": "Conche nei gessi",
+      "x": 929.25,
+      "y": 2941.75,
+      "lat": 43.915488,
+      "lon": 12.34949,
+      "dist": 2209,
+      "span": 235,
+      "text": "Nel settore boscoso a nord di Gessi, quattro conche superano 2 m di profondità nel modello filtrato. La maggiore raggiunge circa 4,2 m. Le rocce gessose favoriscono il carsismo. La presenza di un passaggio sotterraneo resta indimostrata.",
+      "color": "#195C84"
+    },
+    {
+      "id": "E",
+      "name": "Conca ai margini dei campi",
+      "x": 715.25,
+      "y": 2438.75,
+      "lat": 43.911045,
+      "lon": 12.346575,
+      "dist": 1725,
+      "span": 255,
+      "text": "Una conca larga circa 40 m e profonda 4,1 m ricade nelle Argille Azzurre secondo la carta geologica. Il toponimo Gessi non basta per dedurre che si tratti di una dolina. Origine incerta.",
+      "color": "#195C84"
+    },
+    {
+      "id": "F",
+      "name": "Fortezza di San Leo",
+      "x": 745,
+      "y": 862,
+      "lat": 43.896862,
+      "lon": 12.34615,
+      "dist": 260,
+      "span": 400,
+      "text": "Riferimento storico. Sotto il terzo piazzale sono documentate cisterne tramite indagini georadar e sondaggi. Il punto rappresenta la fortezza nel suo insieme. Nessun collegamento dimostrato con un tesoro.",
+      "color": "#A04B16"
+    },
+    {
+      "id": "S",
+      "name": "Sant’Igne",
+      "x": 944,
+      "y": 1770,
+      "lat": 43.904951,
+      "lon": 12.349082,
+      "dist": 1037,
+      "span": 410,
+      "text": "Il convento è un riferimento per l’antica direttrice settentrionale di accesso a San Leo. Il tracciato medievale e la posizione esatta della Porta di Sotto non si ricavano dal solo terreno attuale.",
+      "color": "#A04B16"
+    },
+    {
+      "id": "X",
+      "name": "Anomalia scartata",
+      "x": 573.25,
+      "y": 715.75,
+      "lat": 43.89561,
+      "lon": 12.343942,
+      "dist": 397,
+      "span": 150,
+      "text": "Il DTM indica un salto di oltre 50 m in corrispondenza della strada al margine del borgo. La forma triangolare, l’ortofoto e il confronto con l’altro modello suggeriscono un errore di interpolazione alla parete.",
+      "color": "#505459"
+    }
+  ],
+  "lines": [
+    {
+      "name": "Ripiano ad arco",
+      "color": "#faab2d",
+      "points": [
+        [
+          1172.77,
+          1462.226
+        ],
+        [
+          1171.302,
+          1462.858
+        ],
+        [
+          1170.749,
+          1464.452
+        ],
+        [
+          1169.741,
+          1465.552
+        ],
+        [
+          1168.792,
+          1466.704
+        ],
+        [
+          1168.109,
+          1468.046
+        ],
+        [
+          1167.717,
+          1469.545
+        ],
+        [
+          1166.761,
+          1470.675
+        ],
+        [
+          1166.308,
+          1472.085
+        ],
+        [
+          1165.476,
+          1473.31
+        ],
+        [
+          1164.939,
+          1474.673
+        ],
+        [
+          1164.234,
+          1475.99
+        ],
+        [
+          1163.839,
+          1477.416
+        ],
+        [
+          1163.519,
+          1478.86
+        ],
+        [
+          1164.265,
+          1480.458
+        ],
+        [
+          1163.855,
+          1481.853
+        ],
+        [
+          1163.767,
+          1483.29
+        ],
+        [
+          1164.254,
+          1484.721
+        ],
+        [
+          1164.316,
+          1486.133
+        ],
+        [
+          1164.203,
+          1487.571
+        ],
+        [
+          1163.675,
+          1489.112
+        ],
+        [
+          1163.968,
+          1490.549
+        ],
+        [
+          1164.335,
+          1491.968
+        ],
+        [
+          1165.012,
+          1493.285
+        ],
+        [
+          1165.752,
+          1494.552
+        ],
+        [
+          1166.553,
+          1495.766
+        ],
+        [
+          1166.748,
+          1497.278
+        ],
+        [
+          1167.678,
+          1498.414
+        ],
+        [
+          1168.244,
+          1499.768
+        ],
+        [
+          1169.088,
+          1500.95
+        ],
+        [
+          1169.992,
+          1502.087
+        ],
+        [
+          1170.955,
+          1503.175
+        ],
+        [
+          1171.973,
+          1504.212
+        ],
+        [
+          1173.044,
+          1505.193
+        ],
+        [
+          1174.011,
+          1506.314
+        ],
+        [
+          1175.046,
+          1507.391
+        ],
+        [
+          1176.147,
+          1508.419
+        ],
+        [
+          1177.312,
+          1509.395
+        ],
+        [
+          1178.537,
+          1510.315
+        ],
+        [
+          1179.626,
+          1511.635
+        ],
+        [
+          1181.075,
+          1512.206
+        ],
+        [
+          1182.552,
+          1512.7
+        ],
+        [
+          1183.871,
+          1513.844
+        ],
+        [
+          1185.335,
+          1514.68
+        ],
+        [
+          1187.005,
+          1514.453
+        ],
+        [
+          1188.592,
+          1514.634
+        ],
+        [
+          1190.186,
+          1514.731
+        ],
+        [
+          1191.782,
+          1514.745
+        ],
+        [
+          1193.36,
+          1514.426
+        ]
+      ]
+    },
+    {
+      "name": "Contatto stratigrafico",
+      "color": "#923aa2",
+      "points": [
+        [
+          1119.714,
+          1410.0
+        ],
+        [
+          1125.105,
+          1414.774
+        ],
+        [
+          1135.67,
+          1428.08
+        ],
+        [
+          1144.88,
+          1442.792
+        ],
+        [
+          1154.048,
+          1461.513
+        ],
+        [
+          1158.696,
+          1476.896
+        ],
+        [
+          1162.436,
+          1504.749
+        ],
+        [
+          1161.709,
+          1514.726
+        ]
+      ]
+    },
+    {
+      "name": "Faglia",
+      "color": "#923aa2",
+      "points": [
+        [
+          1220.73,
+          1534.066
+        ],
+        [
+          1216.812,
+          1532.778
+        ],
+        [
+          1195.05,
+          1525.176
+        ],
+        [
+          1161.709,
+          1514.726
+        ]
+      ]
+    }
+  ]
+}, coeff=[[12.336456789940632, 0.012428606785800024, 0.000502320205117826, -1.1649991926886411e-07, 1.8627209780535283e-06, 1.1649984487407995e-07, -1.4338964724926862e-10, -6.49943271493956e-11, 4.3016589880847643e-10, 2.166419090698974e-11], [43.88938516351536, -0.00036327907467711816, 0.008988395704427653, -6.746775528455524e-07, -1.1330105771524674e-07, -9.390066431021405e-09, 1.1511597400479557e-11, -2.0974485880254442e-10, -1.6916984951426548e-11, -4.985348226017829e-13]], $=s=>document.querySelector(s), cv=$('#cv'), ctx=cv.getContext('2d'), frame=$('#map');
+let w=0,h=0,ratio=1,cx=0,cy=0,scale=0,active=data.sites[0],layer=0,pins=true,lines=true,scheduled=false,hit=[],inHome=true;
+const sheets=[{"t":0,"x":-2000,"y":3000,"w":6000,"h":5000,"n":3000,"key":"small","src":"map/small.webp"},{"t":0,"x":-1000,"y":3000,"w":1000,"h":1000,"n":2000,"key":"l1","src":"map/l1.webp"},{"t":0,"x":0,"y":3000,"w":1000,"h":1000,"n":2000,"key":"l2","src":"map/l2.webp"},{"t":0,"x":-2000,"y":3000,"w":1000,"h":1000,"n":2000,"key":"l0","src":"map/l0.webp"},{"t":0,"x":1000,"y":3000,"w":1000,"h":1000,"n":2000,"key":"l3","src":"map/l3.webp"},{"t":0,"x":2000,"y":3000,"w":1000,"h":1000,"n":2000,"key":"l4","src":"map/l4.webp"},{"t":0,"x":3000,"y":3000,"w":1000,"h":1000,"n":2000,"key":"l5","src":"map/l5.webp"},{"t":0,"x":-2000,"y":2000,"w":1000,"h":1000,"n":2000,"key":"l6","src":"map/l6.webp"},{"t":0,"x":-1000,"y":2000,"w":1000,"h":1000,"n":2000,"key":"l7","src":"map/l7.webp"},{"t":0,"x":0,"y":2000,"w":1000,"h":1000,"n":2000,"key":"l8","src":"map/l8.webp"},{"t":0,"x":1000,"y":2000,"w":1000,"h":1000,"n":2000,"key":"l9","src":"map/l9.webp"},{"t":0,"x":2000,"y":2000,"w":1000,"h":1000,"n":2000,"key":"l10","src":"map/l10.webp"},{"t":0,"x":3000,"y":2000,"w":1000,"h":1000,"n":2000,"key":"l11","src":"map/l11.webp"},{"t":0,"x":-2000,"y":1000,"w":1000,"h":1000,"n":2000,"key":"l12","src":"map/l12.webp"},{"t":0,"x":-1000,"y":1000,"w":1000,"h":1000,"n":2000,"key":"l13","src":"map/l13.webp"},{"t":0,"x":0,"y":1000,"w":1000,"h":1000,"n":2000,"key":"l14","src":"map/l14.webp"},{"t":0,"x":1000,"y":1000,"w":1000,"h":1000,"n":2000,"key":"l15","src":"map/l15.webp"},{"t":0,"x":3000,"y":1000,"w":1000,"h":1000,"n":2000,"key":"l17","src":"map/l17.webp"},{"t":0,"x":2000,"y":1000,"w":1000,"h":1000,"n":2000,"key":"l16","src":"map/l16.webp"},{"t":0,"x":-2000,"y":0,"w":1000,"h":1000,"n":2000,"key":"l18","src":"map/l18.webp"},{"t":0,"x":-1000,"y":0,"w":1000,"h":1000,"n":2000,"key":"l19","src":"map/l19.webp"},{"t":0,"x":0,"y":0,"w":1000,"h":1000,"n":2000,"key":"l20","src":"map/l20.webp"},{"t":0,"x":1000,"y":0,"w":1000,"h":1000,"n":2000,"key":"l21","src":"map/l21.webp"},{"t":0,"x":2000,"y":0,"w":1000,"h":1000,"n":2000,"key":"l22","src":"map/l22.webp"},{"t":0,"x":3000,"y":0,"w":1000,"h":1000,"n":2000,"key":"l23","src":"map/l23.webp"},{"t":0,"x":-2000,"y":-1000,"w":1000,"h":1000,"n":2000,"key":"l24","src":"map/l24.webp"},{"t":0,"x":-1000,"y":-1000,"w":1000,"h":1000,"n":2000,"key":"l25","src":"map/l25.webp"},{"t":0,"x":0,"y":-1000,"w":1000,"h":1000,"n":2000,"key":"l26","src":"map/l26.webp"},{"t":0,"x":1000,"y":-1000,"w":1000,"h":1000,"n":2000,"key":"l27","src":"map/l27.webp"},{"t":0,"x":2000,"y":-1000,"w":1000,"h":1000,"n":2000,"key":"l28","src":"map/l28.webp"},{"t":0,"x":3000,"y":-1000,"w":1000,"h":1000,"n":2000,"key":"l29","src":"map/l29.webp"},{"t":1,"x":-2000,"y":3000,"w":6000,"h":5000,"n":3600,"key":"photo","src":"map/photo.webp"},{"t":1,"x":589.2857142857142,"y":3000.0,"w":553.5714285714287,"h":700.0,"n":1260,"key":"north","src":"map/north.webp"},{"t":1,"x":675.0,"y":1983.009863188037,"w":892.5,"h":727.9669105949729,"n":2100,"key":"mounts","src":"map/mounts.webp"},{"t":1,"x":450.0,"y":1400.0,"w":800.0,"h":800.0,"n":2150,"key":"city","src":"map/city.webp"},{"t":1,"x":800,"y":900,"w":340,"h":300,"n":1440,"key":"pin","src":"map/pin.webp"},{"t":2,"x":-2000,"y":3000,"w":6000,"h":5000,"n":3000,"key":"hist","src":"map/hist.png"}];
+function geo(x,y){
+ x/=1e3;y/=1e3;
+ let v=[1,x,y,x*x,x*y,y*y,x*x*x,x*x*y,x*y*y,y*y*y], q=coeff.map(a=>a.reduce((s,n,i)=>s+n*v[i],0));
+ return q[1].toFixed(6)+'° N   '+q[0].toFixed(6)+'° E';
+}
+const profiles={"A_N":[[1191.25,1484.25,640.1],[1191.25,1484.75,640.09],[1191.25,1485.25,640.04],[1191.25,1485.75,639.98],[1191.25,1486.25,639.91],[1191.25,1486.75,639.8],[1191.25,1487.25,639.74],[1191.25,1487.75,639.73],[1191.25,1488.25,639.75],[1191.25,1488.75,639.74],[1191.25,1489.25,639.56],[1191.25,1489.75,639.51],[1191.25,1490.25,639.64],[1191.25,1490.75,639.67],[1191.25,1491.25,639.66],[1191.25,1491.75,639.66],[1191.25,1492.25,639.66],[1191.25,1492.75,639.61],[1191.25,1493.25,639.52],[1191.25,1493.75,639.4],[1191.25,1494.25,639.31],[1191.25,1494.75,639.31],[1191.25,1495.25,639.23],[1191.25,1495.75,639.01],[1191.25,1496.25,638.75],[1191.25,1496.75,638.56],[1191.25,1497.25,638.38],[1191.25,1497.75,638.28],[1191.25,1498.25,638.24],[1191.25,1498.75,638.2],[1191.25,1499.25,638.18],[1191.25,1499.75,638.16],[1191.25,1500.25,638.15],[1191.25,1500.75,638.14],[1191.25,1501.25,638.14],[1191.25,1501.75,638.14],[1191.25,1502.25,638.15],[1191.25,1502.75,638.12],[1191.25,1503.25,638.04],[1191.25,1503.75,637.91],[1191.25,1504.25,637.78],[1191.25,1504.75,637.69],[1191.25,1505.25,637.63],[1191.25,1505.75,637.55],[1191.25,1506.25,637.43],[1191.25,1506.75,637.38],[1191.25,1507.25,637.36],[1191.25,1507.75,637.33],[1191.25,1508.25,637.27],[1191.25,1508.75,637.2],[1191.25,1509.25,637.07],[1191.25,1509.75,636.87],[1191.25,1510.25,636.59],[1191.25,1510.75,636.37],[1191.25,1511.25,636.16],[1191.25,1511.75,635.9],[1191.25,1512.25,635.62],[1191.25,1512.75,635.43],[1191.25,1513.25,635.25],[1191.25,1513.75,635.04],[1191.25,1514.25,634.87],[1191.25,1514.75,634.76],[1191.25,1515.25,634.71],[1191.25,1515.75,634.7],[1191.25,1516.25,634.75],[1191.25,1516.75,634.8],[1191.25,1517.25,634.82],[1191.25,1517.75,634.86],[1191.25,1518.25,634.91],[1191.25,1518.75,634.99],[1191.25,1519.25,635.09],[1191.25,1519.75,635.27],[1191.25,1520.25,635.32],[1191.25,1520.75,635.18],[1191.25,1521.25,634.98],[1191.25,1521.75,634.64],[1191.25,1522.25,634.35],[1191.25,1522.75,634.09],[1191.25,1523.25,633.85],[1191.25,1523.75,633.65],[1191.25,1524.25,633.49],[1191.25,1524.75,633.33],[1191.25,1525.25,633.2],[1191.25,1525.75,633.11],[1191.25,1526.25,633.03],[1191.25,1526.75,632.95],[1191.25,1527.25,632.86],[1191.25,1527.75,632.71],[1191.25,1528.25,632.48],[1191.25,1528.75,632.37],[1191.25,1529.25,632.33]],"A_O":[[1191.25,1484.25,640.1],[1190.75,1484.25,640.03],[1190.25,1484.25,639.94],[1189.75,1484.25,639.92],[1189.25,1484.25,639.83],[1188.75,1484.25,639.72],[1188.25,1484.25,639.58],[1187.75,1484.25,639.54],[1187.25,1484.25,639.48],[1186.75,1484.25,639.35],[1186.25,1484.25,639.21],[1185.75,1484.25,639.02],[1185.25,1484.25,638.86],[1184.75,1484.25,638.71],[1184.25,1484.25,638.61],[1183.75,1484.25,638.53],[1183.25,1484.25,638.4],[1182.75,1484.25,638.24],[1182.25,1484.25,638.06],[1181.75,1484.25,637.93],[1181.25,1484.25,637.77],[1180.75,1484.25,637.55],[1180.25,1484.25,637.31],[1179.75,1484.25,637.06],[1179.25,1484.25,636.82],[1178.75,1484.25,636.62],[1178.25,1484.25,636.42],[1177.75,1484.25,636.29],[1177.25,1484.25,636.18],[1176.75,1484.25,636.07],[1176.25,1484.25,636.0],[1175.75,1484.25,635.99],[1175.25,1484.25,636.0],[1174.75,1484.25,635.96],[1174.25,1484.25,635.92],[1173.75,1484.25,635.85],[1173.25,1484.25,635.81],[1172.75,1484.25,635.8],[1172.25,1484.25,635.73],[1171.75,1484.25,635.54],[1171.25,1484.25,635.33],[1170.75,1484.25,635.12],[1170.25,1484.25,634.86],[1169.75,1484.25,634.6],[1169.25,1484.25,634.35],[1168.75,1484.25,634.01],[1168.25,1484.25,633.73],[1167.75,1484.25,633.42],[1167.25,1484.25,633.04],[1166.75,1484.25,632.72],[1166.25,1484.25,632.48],[1165.75,1484.25,632.3],[1165.25,1484.25,632.08],[1164.75,1484.25,631.88],[1164.25,1484.25,631.7],[1163.75,1484.25,631.48],[1163.25,1484.25,631.38],[1162.75,1484.25,631.34],[1162.25,1484.25,631.19],[1161.75,1484.25,630.97],[1161.25,1484.25,630.8],[1160.75,1484.25,630.68],[1160.25,1484.25,630.61],[1159.75,1484.25,630.61],[1159.25,1484.25,630.65],[1158.75,1484.25,630.68],[1158.25,1484.25,630.65],[1157.75,1484.25,630.55],[1157.25,1484.25,630.35],[1156.75,1484.25,630.08],[1156.25,1484.25,629.77],[1155.75,1484.25,629.52],[1155.25,1484.25,629.33],[1154.75,1484.25,629.12],[1154.25,1484.25,629.01],[1153.75,1484.25,628.89],[1153.25,1484.25,628.71],[1152.75,1484.25,628.55],[1152.25,1484.25,628.41],[1151.75,1484.25,628.25],[1151.25,1484.25,628.08],[1150.75,1484.25,627.89],[1150.25,1484.25,627.74],[1149.75,1484.25,627.54],[1149.25,1484.25,627.3],[1148.75,1484.25,627.09],[1148.25,1484.25,627.02],[1147.75,1484.25,626.83],[1147.25,1484.25,626.55],[1146.75,1484.25,626.34],[1146.25,1484.25,626.16]],"P_OE":[[925.366,733.197,600.58],[925.866,733.197,600.64],[926.366,733.197,600.7],[926.866,733.197,600.77],[927.366,733.197,600.85],[927.866,733.197,600.93],[928.366,733.197,601.01],[928.866,733.197,601.13],[929.366,733.197,601.23],[929.866,733.197,601.35],[930.366,733.197,601.48],[930.866,733.197,601.61],[931.366,733.197,601.72],[931.866,733.197,601.86],[932.366,733.197,602.01],[932.866,733.197,602.17],[933.366,733.197,602.33],[933.866,733.197,602.47],[934.366,733.197,602.61],[934.866,733.197,602.78],[935.366,733.197,602.96],[935.866,733.197,603.16],[936.366,733.197,603.33],[936.866,733.197,603.49],[937.366,733.197,603.65],[937.866,733.197,603.83],[938.366,733.197,603.99],[938.866,733.197,604.14],[939.366,733.197,604.3],[939.866,733.197,604.47],[940.366,733.197,604.64],[940.866,733.197,604.83],[941.366,733.197,604.98],[941.866,733.197,605.13],[942.366,733.197,605.3],[942.866,733.197,605.48],[943.366,733.197,605.63],[943.866,733.197,605.8],[944.366,733.197,606.0],[944.866,733.197,606.18],[945.366,733.197,606.36],[945.866,733.197,606.54],[946.366,733.197,606.75],[946.866,733.197,606.96],[947.366,733.197,607.18],[947.866,733.197,607.38],[948.366,733.197,607.59],[948.866,733.197,607.79],[949.366,733.197,608.02],[949.866,733.197,608.25],[950.366,733.197,608.5],[950.866,733.197,608.76],[951.366,733.197,609.05],[951.866,733.197,609.33],[952.366,733.197,609.62],[952.866,733.197,609.91],[953.366,733.197,610.2],[953.866,733.197,610.51],[954.366,733.197,610.79],[954.866,733.197,611.03],[955.366,733.197,611.27],[955.866,733.197,611.57],[956.366,733.197,611.87],[956.866,733.197,612.12],[957.366,733.197,612.38],[957.866,733.197,612.64],[958.366,733.197,612.92],[958.866,733.197,613.31],[959.366,733.197,613.66],[959.866,733.197,613.87],[960.366,733.197,614.03],[960.866,733.197,614.33],[961.366,733.197,614.59],[961.866,733.197,614.81],[962.366,733.197,615.11],[962.866,733.197,615.59],[963.366,733.197,615.97],[963.866,733.197,616.15],[964.366,733.197,616.38],[964.866,733.197,616.67],[965.366,733.197,616.98],[965.866,733.197,617.3],[966.366,733.197,617.57],[966.866,733.197,617.67],[967.366,733.197,617.74],[967.866,733.197,617.82],[968.366,733.197,617.94],[968.866,733.197,618.09],[969.366,733.197,618.25],[969.866,733.197,618.39],[970.366,733.197,618.56],[970.866,733.197,618.69],[971.366,733.197,618.76],[971.866,733.197,618.85],[972.366,733.197,618.95],[972.866,733.197,619.06],[973.366,733.197,619.2],[973.866,733.197,619.34],[974.366,733.197,619.47],[974.866,733.197,619.58],[975.366,733.197,619.69],[975.866,733.197,619.79],[976.366,733.197,619.91],[976.866,733.197,620.02],[977.366,733.197,620.06],[977.866,733.197,620.04],[978.366,733.197,620.06],[978.866,733.197,620.08],[979.366,733.197,620.07],[979.866,733.197,620.08],[980.366,733.197,620.11],[980.866,733.197,620.17],[981.366,733.197,620.05],[981.866,733.197,619.84],[982.366,733.197,619.71],[982.866,733.197,619.63],[983.366,733.197,619.57],[983.866,733.197,619.44],[984.366,733.197,619.32],[984.866,733.197,619.16],[985.366,733.197,619.0],[985.866,733.197,618.9],[986.366,733.197,618.82],[986.866,733.197,618.71],[987.366,733.197,618.56],[987.866,733.197,618.41],[988.366,733.197,618.25],[988.866,733.197,618.09],[989.366,733.197,617.95],[989.866,733.197,617.8],[990.366,733.197,617.64],[990.866,733.197,617.49],[991.366,733.197,617.31],[991.866,733.197,617.14],[992.366,733.197,617.02],[992.866,733.197,616.87],[993.366,733.197,616.68],[993.866,733.197,616.51],[994.366,733.197,616.39],[994.866,733.197,616.31],[995.366,733.197,616.18],[995.866,733.197,616.04],[996.366,733.197,615.88],[996.866,733.197,615.7],[997.366,733.197,615.54],[997.866,733.197,615.36],[998.366,733.197,615.2],[998.866,733.197,615.05],[999.366,733.197,614.9],[999.866,733.197,614.74],[1000.366,733.197,614.6],[1000.866,733.197,614.46],[1001.366,733.197,614.31],[1001.866,733.197,614.15],[1002.366,733.197,613.99],[1002.866,733.197,613.84],[1003.366,733.197,613.7],[1003.866,733.197,613.54],[1004.366,733.197,613.38],[1004.866,733.197,613.22],[1005.366,733.197,613.07],[1005.866,733.197,612.92],[1006.366,733.197,612.77],[1006.866,733.197,612.65],[1007.366,733.197,612.57],[1007.866,733.197,612.46],[1008.366,733.197,612.35],[1008.866,733.197,612.22],[1009.366,733.197,612.04],[1009.866,733.197,611.84],[1010.366,733.197,611.48],[1010.866,733.197,611.08],[1011.366,733.197,610.81],[1011.866,733.197,610.6],[1012.366,733.197,610.4],[1012.866,733.197,610.18],[1013.366,733.197,609.86],[1013.866,733.197,609.47],[1014.366,733.197,609.14],[1014.866,733.197,608.85],[1015.366,733.197,608.59]],"D_OE":[[884.25,2941.75,336.24],[884.75,2941.75,336.45],[885.25,2941.75,336.65],[885.75,2941.75,336.77],[886.25,2941.75,336.78],[886.75,2941.75,336.68],[887.25,2941.75,336.29],[887.75,2941.75,335.23],[888.25,2941.75,334.0],[888.75,2941.75,333.35],[889.25,2941.75,333.51],[889.75,2941.75,333.59],[890.25,2941.75,333.46],[890.75,2941.75,333.32],[891.25,2941.75,333.32],[891.75,2941.75,333.29],[892.25,2941.75,333.25],[892.75,2941.75,333.14],[893.25,2941.75,333.22],[893.75,2941.75,333.42],[894.25,2941.75,333.63],[894.75,2941.75,333.83],[895.25,2941.75,334.04],[895.75,2941.75,334.25],[896.25,2941.75,334.38],[896.75,2941.75,334.72],[897.25,2941.75,335.12],[897.75,2941.75,335.44],[898.25,2941.75,335.79],[898.75,2941.75,336.23],[899.25,2941.75,336.57],[899.75,2941.75,336.93],[900.25,2941.75,337.39],[900.75,2941.75,337.49],[901.25,2941.75,337.51],[901.75,2941.75,337.52],[902.25,2941.75,337.62],[902.75,2941.75,337.78],[903.25,2941.75,338.2],[903.75,2941.75,338.91],[904.25,2941.75,340.14],[904.75,2941.75,341.39],[905.25,2941.75,341.55],[905.75,2941.75,341.61],[906.25,2941.75,341.58],[906.75,2941.75,341.36],[907.25,2941.75,341.4],[907.75,2941.75,341.87],[908.25,2941.75,341.98],[908.75,2941.75,341.92],[909.25,2941.75,342.12],[909.75,2941.75,342.39],[910.25,2941.75,342.73],[910.75,2941.75,343.34],[911.25,2941.75,343.64],[911.75,2941.75,343.99],[912.25,2941.75,344.15],[912.75,2941.75,344.36],[913.25,2941.75,344.56],[913.75,2941.75,344.73],[914.25,2941.75,344.86],[914.75,2941.75,344.95],[915.25,2941.75,345.04],[915.75,2941.75,345.14],[916.25,2941.75,345.24],[916.75,2941.75,345.33],[917.25,2941.75,345.39],[917.75,2941.75,345.45],[918.25,2941.75,345.51],[918.75,2941.75,345.61],[919.25,2941.75,345.71],[919.75,2941.75,345.84],[920.25,2941.75,346.13],[920.75,2941.75,346.32],[921.25,2941.75,346.41],[921.75,2941.75,346.55],[922.25,2941.75,346.8],[922.75,2941.75,347.09],[923.25,2941.75,347.34],[923.75,2941.75,347.65],[924.25,2941.75,347.79],[924.75,2941.75,347.98],[925.25,2941.75,348.14],[925.75,2941.75,348.28],[926.25,2941.75,348.36],[926.75,2941.75,348.44],[927.25,2941.75,348.61],[927.75,2941.75,348.81],[928.25,2941.75,349.05],[928.75,2941.75,349.32],[929.25,2941.75,349.43],[929.75,2941.75,349.51],[930.25,2941.75,349.61],[930.75,2941.75,349.75],[931.25,2941.75,349.89],[931.75,2941.75,349.97],[932.25,2941.75,350.02],[932.75,2941.75,350.06],[933.25,2941.75,350.22],[933.75,2941.75,350.43],[934.25,2941.75,350.47],[934.75,2941.75,350.6],[935.25,2941.75,350.69],[935.75,2941.75,350.77],[936.25,2941.75,350.87],[936.75,2941.75,351.01],[937.25,2941.75,351.11],[937.75,2941.75,351.13],[938.25,2941.75,351.24],[938.75,2941.75,351.3],[939.25,2941.75,351.33],[939.75,2941.75,351.43],[940.25,2941.75,351.57],[940.75,2941.75,351.61],[941.25,2941.75,351.57],[941.75,2941.75,351.61],[942.25,2941.75,351.59],[942.75,2941.75,351.64],[943.25,2941.75,351.7],[943.75,2941.75,351.78],[944.25,2941.75,351.86],[944.75,2941.75,351.95],[945.25,2941.75,352.04],[945.75,2941.75,352.12],[946.25,2941.75,352.21],[946.75,2941.75,352.31],[947.25,2941.75,352.39],[947.75,2941.75,352.48],[948.25,2941.75,352.57],[948.75,2941.75,352.65],[949.25,2941.75,352.73],[949.75,2941.75,352.81],[950.25,2941.75,352.9],[950.75,2941.75,352.99],[951.25,2941.75,353.07],[951.75,2941.75,353.16],[952.25,2941.75,353.25],[952.75,2941.75,353.35],[953.25,2941.75,353.44],[953.75,2941.75,353.53],[954.25,2941.75,353.63],[954.75,2941.75,353.72],[955.25,2941.75,353.82],[955.75,2941.75,353.93],[956.25,2941.75,354.0],[956.75,2941.75,354.07],[957.25,2941.75,354.15],[957.75,2941.75,354.26],[958.25,2941.75,354.36],[958.75,2941.75,354.46],[959.25,2941.75,354.55],[959.75,2941.75,354.63],[960.25,2941.75,354.73],[960.75,2941.75,354.82],[961.25,2941.75,354.92],[961.75,2941.75,355.04],[962.25,2941.75,355.12],[962.75,2941.75,355.25],[963.25,2941.75,355.36],[963.75,2941.75,355.47],[964.25,2941.75,355.58],[964.75,2941.75,355.69],[965.25,2941.75,355.81],[965.75,2941.75,355.9],[966.25,2941.75,356.0],[966.75,2941.75,356.1],[967.25,2941.75,356.23],[967.75,2941.75,356.36],[968.25,2941.75,356.45],[968.75,2941.75,356.55],[969.25,2941.75,356.66],[969.75,2941.75,356.76],[970.25,2941.75,356.86],[970.75,2941.75,356.95],[971.25,2941.75,357.05],[971.75,2941.75,357.17],[972.25,2941.75,357.29],[972.75,2941.75,357.43],[973.25,2941.75,357.52],[973.75,2941.75,357.63],[974.25,2941.75,357.77]],"E_OE":[[670.25,2438.75,408.04],[670.75,2438.75,408.29],[671.25,2438.75,408.57],[671.75,2438.75,408.86],[672.25,2438.75,409.08],[672.75,2438.75,409.32],[673.25,2438.75,409.64],[673.75,2438.75,409.89],[674.25,2438.75,410.06],[674.75,2438.75,410.29],[675.25,2438.75,410.56],[675.75,2438.75,410.93],[676.25,2438.75,411.31],[676.75,2438.75,411.59],[677.25,2438.75,411.82],[677.75,2438.75,412.09],[678.25,2438.75,412.36],[678.75,2438.75,412.57],[679.25,2438.75,412.68],[679.75,2438.75,412.79],[680.25,2438.75,412.92],[680.75,2438.75,413.05],[681.25,2438.75,413.19],[681.75,2438.75,413.4],[682.25,2438.75,413.74],[682.75,2438.75,414.17],[683.25,2438.75,414.75],[683.75,2438.75,415.22],[684.25,2438.75,415.65],[684.75,2438.75,416.21],[685.25,2438.75,416.65],[685.75,2438.75,417.0],[686.25,2438.75,417.5],[686.75,2438.75,417.96],[687.25,2438.75,418.3],[687.75,2438.75,418.73],[688.25,2438.75,419.14],[688.75,2438.75,419.45],[689.25,2438.75,419.8],[689.75,2438.75,420.15],[690.25,2438.75,420.34],[690.75,2438.75,420.48],[691.25,2438.75,420.61],[691.75,2438.75,420.76],[692.25,2438.75,420.88],[692.75,2438.75,420.94],[693.25,2438.75,420.98],[693.75,2438.75,421.01],[694.25,2438.75,421.02],[694.75,2438.75,421.02],[695.25,2438.75,421.07],[695.75,2438.75,421.12],[696.25,2438.75,421.11],[696.75,2438.75,421.12],[697.25,2438.75,421.15],[697.75,2438.75,421.17],[698.25,2438.75,421.12],[698.75,2438.75,421.05],[699.25,2438.75,420.96],[699.75,2438.75,420.91],[700.25,2438.75,420.88],[700.75,2438.75,420.82],[701.25,2438.75,420.72],[701.75,2438.75,420.58],[702.25,2438.75,420.46],[702.75,2438.75,420.36],[703.25,2438.75,420.24],[703.75,2438.75,420.02],[704.25,2438.75,419.77],[704.75,2438.75,419.64],[705.25,2438.75,419.46],[705.75,2438.75,419.27],[706.25,2438.75,419.08],[706.75,2438.75,418.93],[707.25,2438.75,418.76],[707.75,2438.75,418.59],[708.25,2438.75,418.4],[708.75,2438.75,418.2],[709.25,2438.75,417.88],[709.75,2438.75,417.53],[710.25,2438.75,417.36],[710.75,2438.75,417.15],[711.25,2438.75,416.88],[711.75,2438.75,416.65],[712.25,2438.75,416.49],[712.75,2438.75,416.43],[713.25,2438.75,416.23],[713.75,2438.75,415.36],[714.25,2438.75,415.17],[714.75,2438.75,415.1],[715.25,2438.75,415.1],[715.75,2438.75,415.18],[716.25,2438.75,415.42],[716.75,2438.75,415.76],[717.25,2438.75,415.95],[717.75,2438.75,416.05],[718.25,2438.75,416.17],[718.75,2438.75,416.28],[719.25,2438.75,416.32],[719.75,2438.75,416.4],[720.25,2438.75,416.5],[720.75,2438.75,416.55],[721.25,2438.75,416.59],[721.75,2438.75,416.62],[722.25,2438.75,416.67],[722.75,2438.75,416.74],[723.25,2438.75,416.81],[723.75,2438.75,416.87],[724.25,2438.75,416.93],[724.75,2438.75,416.98],[725.25,2438.75,417.03],[725.75,2438.75,417.08],[726.25,2438.75,417.12],[726.75,2438.75,417.2],[727.25,2438.75,417.26],[727.75,2438.75,417.32],[728.25,2438.75,417.38],[728.75,2438.75,417.45],[729.25,2438.75,417.51],[729.75,2438.75,417.58],[730.25,2438.75,417.68],[730.75,2438.75,417.76],[731.25,2438.75,417.85],[731.75,2438.75,417.94],[732.25,2438.75,418.02],[732.75,2438.75,418.1],[733.25,2438.75,418.17],[733.75,2438.75,418.26],[734.25,2438.75,418.34],[734.75,2438.75,418.42],[735.25,2438.75,418.51],[735.75,2438.75,418.62],[736.25,2438.75,418.72],[736.75,2438.75,418.83],[737.25,2438.75,418.91],[737.75,2438.75,419.0],[738.25,2438.75,419.11],[738.75,2438.75,419.21],[739.25,2438.75,419.31],[739.75,2438.75,419.4],[740.25,2438.75,419.49],[740.75,2438.75,419.59],[741.25,2438.75,419.7],[741.75,2438.75,419.8],[742.25,2438.75,419.92],[742.75,2438.75,420.02],[743.25,2438.75,420.13],[743.75,2438.75,420.23],[744.25,2438.75,420.36],[744.75,2438.75,420.46],[745.25,2438.75,420.58],[745.75,2438.75,420.69],[746.25,2438.75,420.79],[746.75,2438.75,420.92],[747.25,2438.75,421.04],[747.75,2438.75,421.15],[748.25,2438.75,421.26],[748.75,2438.75,421.37],[749.25,2438.75,421.48],[749.75,2438.75,421.59],[750.25,2438.75,421.71],[750.75,2438.75,421.8],[751.25,2438.75,421.89],[751.75,2438.75,422.0],[752.25,2438.75,422.12],[752.75,2438.75,422.23],[753.25,2438.75,422.34],[753.75,2438.75,422.46],[754.25,2438.75,422.59],[754.75,2438.75,422.73],[755.25,2438.75,422.87],[755.75,2438.75,423.02],[756.25,2438.75,423.15],[756.75,2438.75,423.27],[757.25,2438.75,423.41],[757.75,2438.75,423.55],[758.25,2438.75,423.69],[758.75,2438.75,423.83],[759.25,2438.75,423.98],[759.75,2438.75,424.12],[760.25,2438.75,424.25]],"Q_OE":[[876.0,665.0,584.84],[876.25,665.0,584.93],[876.5,665.0,585.1],[876.75,665.0,585.27],[877.0,665.0,585.44],[877.25,665.0,585.61],[877.5,665.0,585.73],[877.75,665.0,585.86],[878.0,665.0,585.97],[878.25,665.0,586.09],[878.5,665.0,586.19],[878.75,665.0,586.28],[879.0,665.0,586.41],[879.25,665.0,586.54],[879.5,665.0,586.66],[879.75,665.0,586.78],[880.0,665.0,586.86],[880.25,665.0,586.93],[880.5,665.0,587.01],[880.75,665.0,587.1],[881.0,665.0,587.17],[881.25,665.0,587.24],[881.5,665.0,587.29],[881.75,665.0,587.35],[882.0,665.0,587.43],[882.25,665.0,587.51],[882.5,665.0,587.63],[882.75,665.0,587.74],[883.0,665.0,587.86],[883.25,665.0,587.99],[883.5,665.0,588.09],[883.75,665.0,588.19],[884.0,665.0,588.27],[884.25,665.0,588.35],[884.5,665.0,588.42],[884.75,665.0,588.48],[885.0,665.0,588.54],[885.25,665.0,588.59],[885.5,665.0,588.64],[885.75,665.0,588.68],[886.0,665.0,588.76],[886.25,665.0,588.84],[886.5,665.0,588.97],[886.75,665.0,589.09],[887.0,665.0,589.23],[887.25,665.0,589.36],[887.5,665.0,589.46],[887.75,665.0,589.56],[888.0,665.0,589.64],[888.25,665.0,589.72],[888.5,665.0,589.77],[888.75,665.0,589.82],[889.0,665.0,589.84],[889.25,665.0,589.87],[889.5,665.0,589.9],[889.75,665.0,589.93],[890.0,665.0,590.0],[890.25,665.0,590.07],[890.5,665.0,590.19],[890.75,665.0,590.32],[891.0,665.0,590.47],[891.25,665.0,590.62],[891.5,665.0,590.74],[891.75,665.0,590.87],[892.0,665.0,590.97],[892.25,665.0,591.07],[892.5,665.0,591.12],[892.75,665.0,591.18],[893.0,665.0,591.19],[893.25,665.0,591.21],[893.5,665.0,591.23],[893.75,665.0,591.25],[894.0,665.0,591.3],[894.25,665.0,591.34],[894.5,665.0,591.45],[894.75,665.0,591.56],[895.0,665.0,591.76],[895.25,665.0,591.97],[895.5,665.0,592.13],[895.75,665.0,592.28],[896.0,665.0,592.4],[896.25,665.0,592.51],[896.5,665.0,592.58],[896.75,665.0,592.65],[897.0,665.0,592.7],[897.25,665.0,592.76],[897.5,665.0,592.8],[897.75,665.0,592.84],[898.0,665.0,592.88],[898.25,665.0,592.92],[898.5,665.0,593.04],[898.75,665.0,593.15],[899.0,665.0,593.33],[899.25,665.0,593.51],[899.5,665.0,593.67],[899.75,665.0,593.84],[900.0,665.0,593.96],[900.25,665.0,594.08],[900.5,665.0,594.17],[900.75,665.0,594.26],[901.0,665.0,594.33],[901.25,665.0,594.39],[901.5,665.0,594.44],[901.75,665.0,594.49],[902.0,665.0,594.55],[902.25,665.0,594.61],[902.5,665.0,594.67],[902.75,665.0,594.74],[903.0,665.0,594.87],[903.25,665.0,594.99],[903.5,665.0,595.12],[903.75,665.0,595.25],[904.0,665.0,595.4],[904.25,665.0,595.54],[904.5,665.0,595.65],[904.75,665.0,595.77],[905.0,665.0,595.82],[905.25,665.0,595.88],[905.5,665.0,595.93],[905.75,665.0,595.99],[906.0,665.0,596.03],[906.25,665.0,596.07],[906.5,665.0,596.12],[906.75,665.0,596.17],[907.0,665.0,596.26],[907.25,665.0,596.34],[907.5,665.0,596.49],[907.75,665.0,596.64],[908.0,665.0,596.82],[908.25,665.0,596.99],[908.5,665.0,597.14],[908.75,665.0,597.29],[909.0,665.0,597.44],[909.25,665.0,597.59],[909.5,665.0,597.72],[909.75,665.0,597.85],[910.0,665.0,597.95],[910.25,665.0,598.05],[910.5,665.0,598.11],[910.75,665.0,598.16],[911.0,665.0,598.21],[911.25,665.0,598.26],[911.5,665.0,598.35],[911.75,665.0,598.43],[912.0,665.0,598.54],[912.25,665.0,598.64],[912.5,665.0,598.8],[912.75,665.0,598.96],[913.0,665.0,599.11],[913.25,665.0,599.26],[913.5,665.0,599.36],[913.75,665.0,599.45],[914.0,665.0,599.52],[914.25,665.0,599.59],[914.5,665.0,599.67],[914.75,665.0,599.76],[915.0,665.0,599.86],[915.25,665.0,599.96],[915.5,665.0,600.03],[915.75,665.0,600.1],[916.0,665.0,600.17],[916.25,665.0,600.23],[916.5,665.0,600.32],[916.75,665.0,600.41],[917.0,665.0,600.5],[917.25,665.0,600.59],[917.5,665.0,600.67],[917.75,665.0,600.76],[918.0,665.0,600.84],[918.25,665.0,600.92],[918.5,665.0,601.0],[918.75,665.0,601.09],[919.0,665.0,601.15],[919.25,665.0,601.21],[919.5,665.0,601.27],[919.75,665.0,601.34],[920.0,665.0,601.41],[920.25,665.0,601.49],[920.5,665.0,601.57],[920.75,665.0,601.65],[921.0,665.0,601.73],[921.25,665.0,601.81],[921.5,665.0,601.89],[921.75,665.0,601.97],[922.0,665.0,602.02],[922.25,665.0,602.08],[922.5,665.0,602.12],[922.75,665.0,602.16],[923.0,665.0,602.16],[923.25,665.0,602.17],[923.5,665.0,602.15],[923.75,665.0,602.13],[924.0,665.0,602.12],[924.25,665.0,602.11],[924.5,665.0,602.1],[924.75,665.0,602.09]]}, hollows=[[1008.75,797.75,0.37,13.0,2121],[1032.75,785.75,0.61,4.0,2130],[979.25,815.25,0.28,14.0,2111],[1069.75,718.25,1.6,69.5,2164],[1108.25,812.75,0.6,4.5,2113],[810.25,741.25,0.37,23.25,2154],[828.25,590.25,0.69,8.25,2306],[765.75,747.25,0.27,4.25,2150],[734.25,754.75,0.26,94.5,2143],[725.25,753.75,0.28,7.5,2146],[794.25,913.25,0.38,9.75,2047],[712.25,754.25,1.03,24.0,2145],[702.75,744.75,1.83,102.0,2151],[819.25,475.75,0.71,13.75,2407],[733.25,960.75,0.68,17.0,2029],[841.75,1051.75,0.35,6.5,1955],[598.25,774.75,0.27,15.75,2135],[732.75,1028.25,0.44,10.75,1972],[708.25,1006.75,1.12,36.25,1995],[599.75,859.25,0.54,37.75,2086],[573.25,715.75,52.69,88.0,2165],[626.25,524.25,0.25,14.25,2345],[749.25,1073.25,0.42,15.5,1941],[1099.25,336.75,0.42,9.25,2511],[750.75,1095.25,0.61,13.0,1900],[556.25,882.25,0.48,40.5,2070],[698.75,1082.75,0.38,5.5,1927],[533.75,897.75,1.32,70.5,2057],[569.25,977.25,0.86,9.0,2020],[664.25,364.75,0.51,15.0,2494],[485.75,761.75,0.56,9.25,2142],[565.25,1019.25,0.84,5.5,1982],[1404.75,978.25,0.74,6.5,2018],[615.25,1084.75,18.41,382.75,1907],[645.25,1118.75,2.56,24.0,1873],[640.75,1115.25,0.56,10.0,1878],[634.75,1111.25,1.08,18.0,1883],[963.75,1240.25,0.65,9.75,1674],[636.75,1118.25,1.7,8.25,1876],[874.25,232.75,0.66,97.25,2570],[630.25,1115.25,0.99,11.25,1879],[1054.75,1240.25,0.94,19.25,1676],[603.75,1101.75,1.0,5.25,1890],[606.75,1110.25,1.5,8.75,1885],[639.75,1140.25,1.8,17.25,1830],[609.75,1117.25,5.65,153.5,1875],[612.75,1124.75,2.07,14.0,1865],[598.75,1112.75,0.73,12.75,1884],[646.25,1160.75,3.0,88.25,1793],[624.75,1144.75,0.85,9.25,1824],[596.75,1119.75,1.26,14.0,1872],[571.25,1095.75,0.44,5.5,1905],[563.25,1091.75,10.9,4.25,1912],[625.75,1154.25,1.72,13.75,1808],[646.75,1172.75,1.42,9.25,1774],[552.75,1085.25,1.68,7.75,1924],[557.25,1091.75,15.02,11.25,1911],[605.75,1154.75,2.2,63.5,1800],[841.25,1277.75,0.49,12.0,1603],[497.25,1040.25,0.59,55.75,1964],[682.75,1234.75,0.27,6.75,1688],[586.75,1166.25,0.28,5.25,1791],[653.25,1228.75,3.52,490.75,1678],[632.25,1219.75,0.32,8.0,1716],[669.25,1248.25,0.45,10.0,1661],[612.75,1213.25,0.27,11.25,1727],[566.25,1175.75,0.37,8.0,1773],[633.75,1234.25,1.28,112.75,1668],[515.75,1139.75,0.48,4.75,1839],[653.25,1254.25,0.38,4.75,1646],[409.75,488.25,1.1,36.75,2385],[637.75,1246.75,0.78,18.25,1664],[658.75,1271.25,0.51,95.0,1616],[563.75,1218.75,0.46,6.5,1718],[617.75,1259.75,0.73,23.25,1633],[549.75,1210.25,0.48,10.5,1730],[784.75,117.25,0.27,11.25,2644],[324.75,733.25,1.48,25.0,2160],[533.25,1210.75,0.71,9.25,1732],[583.25,1258.25,1.1,9.5,1637],[349.75,530.25,0.48,11.75,2339],[531.25,1217.25,0.31,5.25,1720],[319.75,662.25,0.5,17.75,2219],[550.25,1235.25,0.49,56.0,1683],[336.25,906.25,0.93,44.75,2050],[817.25,90.25,0.29,303.25,2661],[308.25,732.25,2.17,37.5,2159],[1420.25,1221.75,0.48,12.75,1711],[546.25,1247.75,0.87,5.75,1662],[531.25,1235.75,1.0,45.75,1673],[334.75,525.75,0.28,5.0,2344],[572.25,1270.75,2.1,188.25,1595],[540.75,1252.25,0.96,8.25,1648],[732.25,95.75,0.34,32.25,2671],[529.75,1257.25,1.4,26.5,1638],[572.25,1292.25,0.38,5.75,1581],[412.75,1134.75,0.41,5.5,1847],[940.75,42.75,0.48,35.25,2717],[319.25,494.75,0.48,14.25,2379],[1170.25,69.25,0.78,10.0,2699],[534.25,1274.75,0.28,7.25,1607],[271.75,696.75,0.94,21.5,2182],[725.25,75.25,0.38,147.0,2680],[538.75,1288.25,1.88,26.5,1585],[531.75,1283.75,0.74,33.0,1596],[301.75,497.25,0.47,4.25,2374],[1626.25,454.75,0.52,19.5,2424],[294.25,495.75,0.7,16.25,2371],[580.25,131.75,0.26,10.0,2630],[1629.25,439.75,0.76,14.5,2436],[1076.25,13.25,0.33,12.0,2750],[1185.75,36.75,0.26,14.5,2726],[778.75,28.25,0.61,47.75,2734],[766.25,23.25,1.19,228.0,2730],[599.25,1376.75,0.43,12.5,1502],[1539.75,237.75,0.47,7.75,2571],[213.25,690.25,0.36,63.25,2191],[502.75,136.25,0.35,10.25,2627],[624.75,53.25,0.28,17.5,2709],[614.25,54.25,0.27,17.75,2711],[532.25,97.75,1.1,757.5,2659],[380.75,1235.75,0.5,6.0,1685],[630.25,35.75,0.47,7.0,2728],[334.75,1186.75,0.38,4.25,1759],[351.75,1219.25,0.68,29.5,1710],[602.25,35.25,0.47,18.0,2727],[173.75,721.25,0.37,4.5,2167],[457.75,1343.75,0.31,7.75,1528],[220.75,454.25,0.68,15.5,2425],[1020.75,-73.75,0.31,6.25,2829],[616.25,-2.75,0.41,19.0,2768],[282.75,1180.75,0.83,44.75,1763],[655.75,-36.25,0.26,4.5,2801],[949.25,-102.75,0.3,14.0,2852],[292.75,1227.75,0.31,7.0,1700],[375.25,139.75,0.52,35.75,2615],[131.25,635.25,0.31,18.75,2258],[292.75,1240.75,1.19,33.25,1667],[128.75,825.25,0.93,9.0,2102],[269.25,1221.25,1.45,126.25,1702],[200.25,346.75,0.5,54.25,2506],[116.75,595.75,0.58,11.5,2300],[142.75,429.75,0.36,8.5,2446],[193.75,310.75,0.28,21.0,2524],[265.75,1272.25,0.38,6.5,1618],[1296.75,1558.75,0.37,4.75,1254],[252.25,1256.75,1.61,135.5,1629],[327.25,119.25,0.42,4.25,2643],[1278.25,-104.75,0.41,8.5,2854],[1499.75,1457.25,0.7,31.25,1394],[242.75,1257.75,0.47,12.25,1634],[259.25,1289.25,0.37,28.0,1584],[304.25,106.75,0.39,4.75,2656],[1297.75,1592.25,0.53,6.75,1229],[1869.75,540.75,0.54,19.75,2334],[101.25,426.25,0.43,11.25,2449],[1528.75,-2.25,0.26,5.5,2766],[94.75,429.75,0.43,8.5,2444],[141.25,1148.75,0.37,19.0,1820],[90.25,420.25,0.49,20.75,2450],[1750.75,217.25,0.31,46.25,2579],[1848.25,405.75,0.42,124.0,2459],[592.75,-128.25,1.23,24.0,2868],[134.25,1167.25,0.29,7.75,1790],[1300.25,-151.75,0.83,29.0,2880],[321.25,38.75,0.4,4.25,2722],[52.75,986.75,0.37,7.75,2013],[30.75,899.25,0.4,10.25,2059],[1776.25,222.25,0.28,15.5,2577],[135.25,1198.25,0.46,8.25,1746],[140.25,1212.75,0.39,16.0,1725],[782.25,-208.25,0.26,27.75,2925],[211.75,1327.75,0.51,9.75,1539],[45.75,461.25,0.61,17.5,2422],[1888.25,430.25,0.34,40.25,2441],[463.75,-91.25,0.36,5.0,2848],[211.75,1345.25,0.35,6.0,1527],[-8.75,674.25,0.57,15.25,2207],[208.75,1352.25,0.36,6.0,1519],[263.25,1419.25,0.42,8.75,1449],[213.75,1365.75,0.31,11.25,1510],[204.75,1357.25,0.35,14.25,1516],[191.75,1341.25,0.58,6.25,1533],[12.75,997.75,0.25,8.75,2002],[1906.75,398.25,0.38,10.75,2463],[1911.75,403.75,0.26,7.0,2460],[-11.75,912.75,0.42,10.25,2046],[1397.25,1640.75,0.48,16.75,1187],[203.25,1387.25,1.32,85.0,1487],[1469.75,-144.75,0.74,9.5,2875],[1448.75,-164.75,0.4,8.25,2893],[547.25,-203.75,0.86,21.5,2926],[513.25,-196.25,0.44,55.25,2916],[36.25,285.25,0.45,69.25,2538],[940.25,1769.25,1.09,8.5,1123],[198.25,1428.75,0.73,191.75,1430],[200.25,1436.25,0.41,5.0,1418],[-72.75,673.75,0.26,4.25,2209],[1443.75,-202.25,0.41,81.5,2921],[1985.75,471.25,0.28,11.0,2411],[296.25,1544.25,0.59,8.25,1262],[207.25,1467.75,0.34,16.0,1368],[182.25,1445.25,0.48,20.25,1402],[424.75,1646.25,0.26,4.0,1184],[514.75,-228.25,0.37,21.75,2941],[153.25,50.25,0.38,16.75,2714],[-54.25,430.75,0.48,11.75,2443],[-70.75,479.25,0.54,9.5,2400],[247.75,1524.75,0.3,7.75,1294],[1430.75,-237.25,0.5,59.0,2952],[784.25,-338.25,0.29,46.0,3040],[2029.25,450.75,0.43,35.0,2426],[-101.25,495.25,0.25,6.5,2377],[2050.25,513.75,0.3,8.0,2353],[1797.75,1463.25,0.38,7.0,1388],[144.75,1466.25,0.39,10.0,1380],[1416.75,-293.25,0.36,99.5,2988],[-117.75,467.75,0.51,6.25,2417],[1793.75,-26.75,1.15,72.25,2794],[-120.75,1000.25,0.29,28.75,1996],[517.25,-298.75,2.15,89.75,3003],[641.75,1813.75,0.41,5.75,1111],[-131.25,464.75,0.6,9.25,2419],[498.75,-310.25,0.66,17.5,3018],[-150.25,975.25,0.34,5.0,2022],[-101.75,1166.25,0.29,5.75,1794],[118.25,1520.25,0.59,7.5,1300],[435.25,-298.75,0.35,8.5,3008],[-169.25,963.25,0.25,13.5,2026],[637.25,1848.25,0.32,4.75,1101],[-194.75,750.25,0.34,4.25,2149],[1376.75,-359.75,0.49,56.5,3056],[2113.75,499.25,0.57,29.25,2365],[68.75,1474.75,0.28,27.5,1349],[1828.25,-64.25,0.41,24.5,2822],[1819.75,-78.75,0.41,47.0,2835],[2144.25,618.75,0.34,5.75,2278],[50.75,1475.25,0.27,7.5,1362],[2075.75,312.75,0.31,12.5,2525],[-133.75,1159.75,0.29,5.75,1802],[805.25,1906.75,0.53,27.5,1065],[-217.75,700.75,0.33,6.5,2183],[854.25,1920.25,0.95,232.75,1048],[432.25,-331.75,0.93,9.25,3035],[-15.25,1409.25,0.27,10.75,1461],[2140.75,483.25,0.31,7.5,2396],[1835.75,1565.25,0.5,6.25,1252],[1575.25,-304.25,0.68,22.75,3007],[1119.75,1926.25,0.31,8.0,1054],[472.25,1827.75,0.35,11.25,1108],[1947.25,25.75,0.95,39.0,2739],[1137.25,-461.75,0.53,49.75,3123],[1872.25,-71.25,0.33,114.75,2828],[1143.25,-466.75,0.44,15.75,3134],[2120.75,331.75,0.26,14.0,2514],[-260.75,756.25,0.41,7.0,2144],[-272.25,620.25,0.41,7.0,2276],[1239.25,1954.75,1.43,52.5,1037],[-274.75,883.75,0.28,14.0,2068],[2036.75,68.75,0.56,53.75,2697],[411.75,1887.75,0.34,7.0,1081],[1822.75,-229.25,0.36,14.75,2946],[2151.75,212.25,0.3,4.0,2583],[1840.25,-228.25,0.32,7.0,2943],[1909.75,-162.75,0.34,11.75,2887],[-108.75,1465.25,0.29,18.0,1378],[-96.75,1492.25,0.81,16.5,1334],[-107.75,1479.75,0.42,17.25,1352],[2274.75,584.25,0.36,4.75,2315],[1996.25,-91.25,0.37,14.25,2847],[906.75,2054.25,0.28,4.75,962],[-109.75,1501.25,0.56,27.0,1325],[2100.75,40.25,0.53,9.5,2720],[-192.25,1390.75,0.39,18.25,1485],[243.25,-388.75,0.37,6.75,3088],[2048.75,-59.75,1.86,824.0,2796],[1665.25,-413.75,1.03,36.75,3101],[429.25,-495.25,1.3,35.75,3165],[-62.25,-142.75,0.31,20.5,2874],[-145.25,1511.75,0.56,155.0,1297],[-36.75,-184.25,0.28,28.75,2907],[499.75,-548.75,0.53,6.75,3215],[890.25,-638.25,0.84,33.25,3305],[-148.75,1530.25,0.29,10.5,1279],[-156.75,1524.25,0.35,24.5,1289],[-171.75,1503.25,0.73,134.0,1308],[2227.75,135.25,0.27,29.5,2622],[390.25,2003.25,0.77,25.5,1005],[-77.25,-191.25,0.32,71.75,2911],[-90.75,-178.75,0.45,38.75,2903],[876.75,-669.75,0.56,65.25,3327],[-194.25,1523.25,0.34,4.0,1296],[-216.75,1490.25,0.38,14.0,1342],[384.25,2014.75,0.43,7.0,995],[-211.75,1504.25,0.31,14.5,1319],[-218.25,1502.25,0.52,14.5,1323],[-131.75,-173.75,0.54,8.5,2898],[729.75,-675.25,0.4,8.75,3334],[377.75,2040.75,0.31,7.0,973],[2141.25,1564.25,0.67,10.0,1253],[951.25,-703.75,0.88,474.25,3360],[2189.75,1501.25,0.66,6.0,1326],[2214.25,3.75,0.36,24.0,2761],[1776.25,-465.25,0.62,104.25,3133],[-201.25,1580.75,0.28,15.0,1243],[196.25,-490.75,0.36,7.5,3162],[-479.25,753.25,0.51,9.25,2147],[-263.75,1494.25,0.35,5.25,1337],[807.75,-711.25,0.31,4.75,3379],[420.75,-614.25,0.72,8.5,3280],[2310.25,161.75,0.27,17.25,2600],[2260.25,1428.25,0.71,19.75,1421],[2236.75,-5.75,0.25,4.25,2775],[360.25,2074.25,1.09,27.25,953],[2441.25,508.25,1.62,38.75,2358],[1903.25,-434.75,0.3,10.75,3112],[243.75,-580.25,0.28,18.5,3249],[2464.25,929.25,0.27,6.0,2037],[329.75,-630.75,0.26,9.5,3297],[1912.75,1910.25,1.25,8.5,1066],[2324.75,1399.75,0.36,5.25,1476],[824.75,2240.25,0.57,13.75,837],[1509.75,2151.25,0.41,37.25,910],[834.25,-779.75,0.29,27.5,3472],[329.75,-646.75,1.5,29.25,3312],[484.75,2181.75,0.57,535.5,890],[2352.75,1397.25,0.3,6.25,1482],[2501.75,867.25,0.45,29.0,2077],[2396.25,149.25,0.31,11.75,2611],[1359.25,-767.25,1.11,6.75,3455],[1217.75,2264.25,0.4,19.0,815],[-318.25,1601.25,0.37,102.25,1209],[2315.25,1514.25,0.59,78.25,1301],[1867.75,-556.75,2.03,148.5,3223],[345.25,-713.75,0.83,15.0,3382],[-225.25,-294.75,0.37,7.25,3001],[1096.75,2306.75,0.38,12.25,785],[2525.25,1016.25,0.3,4.5,1988],[-377.25,1584.25,0.45,8.5,1235],[315.25,2189.25,0.26,7.5,888],[2416.75,1420.75,1.61,48.5,1443],[1303.25,2301.25,0.5,5.25,792],[267.25,-709.25,0.47,84.5,3368],[2209.25,-292.75,0.25,5.5,2996],[-555.25,1255.25,0.53,6.0,1641],[311.75,2211.75,0.45,6.25,865],[1741.75,2157.25,0.32,4.0,907],[2571.25,1009.25,0.39,12.0,1992],[2045.75,1951.25,0.66,4.25,1039],[1546.25,-786.25,0.3,105.5,3475],[-147.75,1914.25,0.55,9.75,1059],[878.25,-891.25,0.67,65.0,3601],[305.75,-753.25,0.56,19.25,3436],[925.25,-896.75,0.3,8.75,3618],[1763.75,2163.25,0.48,43.5,901],[-118.25,1955.75,0.38,10.0,1036],[-628.25,1093.75,0.76,429.25,1888],[889.25,-905.25,0.4,34.5,3622],[2274.25,-267.25,0.34,12.75,2971],[-613.75,282.25,0.33,4.75,2548],[922.75,-914.25,0.35,16.25,3635],[60.75,2107.75,0.25,5.75,936],[1692.75,2218.25,0.25,6.5,861],[310.75,2250.75,0.3,12.75,823],[1771.25,2193.75,0.83,39.5,884],[1740.25,2218.25,0.47,19.5,859],[-211.75,1920.75,0.48,6.25,1056],[-104.75,-553.25,1.9,87.5,3217],[-398.75,-240.25,0.41,6.5,2958],[1747.75,2223.25,0.52,11.75,857],[2517.75,76.75,0.45,136.5,2690],[1760.75,2223.75,0.45,22.75,856],[2516.25,57.25,0.45,72.5,2708],[304.25,2284.25,1.5,44.25,800],[2495.25,1463.25,0.61,22.0,1390],[-322.25,-368.25,0.27,183.5,3064],[2670.75,710.75,0.34,9.5,2175],[-150.25,2013.25,0.38,5.5,997],[-730.75,803.25,0.8,111.5,2115],[-457.25,-198.25,1.35,48.5,2920],[-244.25,1930.25,0.46,5.5,1051],[-84.25,-607.25,0.26,5.0,3271],[2676.25,714.75,0.42,6.75,2173],[313.25,2311.75,0.64,6.0,777],[1701.75,2288.75,0.31,4.75,798],[872.75,-983.75,0.27,7.5,3704],[1011.75,-989.25,0.36,11.25,3713],[715.25,2438.75,4.1,1266.0,619],[2573.75,95.75,0.34,27.0,2665],[1011.25,-997.75,0.5,33.25,3719],[1557.25,2365.25,0.38,7.0,742],[2353.25,-342.25,0.29,18.25,3044],[2653.25,1223.75,0.32,6.25,1704],[2595.75,73.25,0.34,25.25,2693],[2580.25,31.25,0.81,78.0,2729],[1290.75,-1014.25,0.58,7.5,3735],[-565.25,-173.75,0.35,54.75,2896],[-215.25,-601.25,0.74,292.25,3266],[368.25,2421.25,0.32,6.5,672],[2600.75,1481.75,0.42,4.75,1353],[-288.75,2012.75,0.6,8.25,999],[755.75,-1052.25,0.57,392.75,3760],[2773.75,715.75,0.34,36.0,2166],[2781.75,725.25,0.73,124.75,2161],[265.25,2406.75,0.49,4.5,686],[129.25,2348.75,0.41,4.0,752],[2705.25,1293.25,0.55,20.5,1576],[-751.25,1333.75,0.41,5.0,1536],[-853.25,627.25,0.72,54.25,2266],[1637.25,-968.25,0.62,4.0,3695],[2662.25,41.75,1.31,1934.5,2685],[2370.75,1908.75,0.64,7.0,1067],[-386.25,1960.25,0.28,9.5,1032],[913.25,2563.25,1.47,291.0,458],[2635.25,1496.75,0.82,12.5,1333],[-79.25,-770.25,0.26,6.0,3459],[1134.25,-1098.75,0.26,11.75,3832],[-657.25,-126.75,0.63,63.75,2865],[2411.75,1882.75,0.42,8.0,1084],[209.75,-954.25,0.33,60.5,3677],[1093.25,-1116.25,0.31,5.25,3857],[347.25,2480.25,0.53,24.75,593],[-79.25,-807.75,0.26,6.0,3515],[97.25,2386.25,0.47,5.75,729],[2679.25,1505.75,0.51,11.0,1317],[319.75,2501.75,0.32,7.25,569],[-322.25,2105.25,0.28,17.0,935],[2427.25,1931.25,0.65,13.75,1050],[2690.75,1511.75,0.39,8.75,1313],[1199.75,2609.75,0.69,8.25,401],[2858.75,643.25,0.41,15.5,2251],[2281.75,2096.25,0.29,4.75,943],[2563.25,1762.25,0.47,15.25,1124],[-438.75,2011.25,0.37,51.0,998],[2807.25,1247.25,1.05,389.5,1614],[2870.75,491.75,0.34,18.25,2382],[1112.75,2645.75,0.27,15.0,364],[2598.75,1753.25,0.66,63.5,1130],[2715.75,1580.75,0.63,138.0,1238],[-89.75,-903.75,1.04,25.0,3620],[2905.75,445.75,1.0,52.75,2433],[2913.25,491.75,0.31,12.0,2383],[-538.25,1983.25,0.32,15.25,1017],[2850.75,1293.25,0.83,104.75,1569],[-656.25,-403.75,0.27,8.25,3097],[-1018.75,591.25,0.33,4.5,2305],[2496.25,2018.75,0.42,6.75,994],[-407.75,-712.75,0.33,5.0,3381],[1880.75,2511.75,0.28,6.0,551],[-237.25,2329.25,0.34,8.25,767],[2616.75,1873.75,0.39,9.75,1089],[2942.75,1082.25,0.26,26.75,1926],[1426.75,2684.25,0.34,26.25,315],[-709.25,-360.75,0.3,7.25,3062],[2245.25,-813.75,0.62,5.5,3525],[247.75,2603.25,0.41,13.0,408],[1434.75,2693.25,0.29,9.75,307],[2955.75,1084.25,0.38,134.75,1925],[695.75,-1272.75,0.29,4.0,3967],[2218.75,-861.25,0.49,12.25,3568],[431.75,2688.75,0.43,405.5,298],[-430.25,-734.25,0.57,345.0,3410],[-1070.75,595.75,0.4,4.75,2302],[2915.75,1370.25,0.34,5.75,1506],[3005.75,1036.75,0.31,5.25,1968],[3001.25,1089.75,0.35,87.5,1918],[3037.75,773.75,0.46,4.75,2138],[1955.25,2552.25,0.27,6.25,487],[-1011.75,1326.75,0.65,94.25,1540],[-1003.25,108.25,0.38,28.25,2652],[572.75,2780.75,0.35,88.25,225],[-1119.25,714.25,0.34,5.75,2174],[2988.25,1307.75,0.3,6.0,1557],[-940.75,-159.75,0.59,8.5,2883],[-326.75,-930.75,0.34,42.0,3649],[-52.25,2583.75,0.3,13.5,440],[-1061.75,147.75,0.34,4.5,2612],[946.25,2860.75,0.59,8.5,159],[2949.75,1530.25,0.4,94.25,1274],[932.75,2869.25,0.89,19.75,142],[840.25,-1403.25,0.4,21.5,4045],[2890.75,-213.25,0.26,125.25,2927],[2754.75,-449.75,0.51,21.0,3121],[945.25,2874.75,2.42,20.25,134],[930.25,2875.75,0.76,9.25,133],[-1064.75,1409.75,0.36,73.25,1453],[2744.25,-473.75,0.29,8.0,3142],[-984.75,-161.25,0.36,9.0,2882],[-1070.75,1420.75,0.32,38.25,1446],[3017.25,1419.75,0.32,18.0,1448],[249.25,2776.75,0.33,9.0,237],[2086.75,2592.75,0.63,8.25,427],[1710.25,-1319.25,0.29,4.25,3993],[3066.25,1364.75,0.26,10.5,1511],[-61.75,-1218.75,0.58,4.5,3921],[929.25,2941.75,4.18,125.25,60],[1663.25,2830.75,0.33,8.25,182],[-1240.25,654.75,0.29,11.5,2235],[3056.75,1474.75,0.28,21.5,1360],[875.25,2949.25,0.59,8.25,58],[919.75,2956.75,2.86,14.5,52],[2466.25,2382.25,0.62,15.0,730],[969.25,2962.75,3.58,26.0,45],[3045.75,1564.75,0.45,132.0,1246],[1007.25,2968.75,0.63,9.5,37],[-1267.75,611.25,0.42,6.25,2282],[1000.75,2979.25,0.57,7.25,23],[-1075.75,1661.75,1.14,13.25,1173],[468.25,2927.25,0.42,8.75,78],[1033.75,2995.25,1.53,28.5,1],[1010.75,2996.75,0.38,5.75,3],[3217.25,1073.75,0.47,8.5,1942],[3106.75,1511.25,0.33,20.0,1310],[-1303.75,720.25,0.59,30.5,2168],[2736.75,2179.75,0.38,4.25,893],[-1126.25,-175.25,0.84,4.75,2902],[3260.75,713.75,0.26,44.75,2172],[951.25,-1561.75,0.27,5.25,4155],[-1302.75,1077.25,0.26,16.25,1935],[246.75,-1450.25,1.31,27.75,4078],[-776.75,2231.75,0.6,12.25,850],[-780.25,2236.75,0.56,6.0,843],[2669.75,2297.75,0.34,266.0,782],[1035.75,-1581.75,0.33,6.0,4169],[-1324.75,1080.25,0.29,15.25,1931],[-137.75,2784.75,0.35,13.0,227],[-404.25,2618.75,0.26,5.5,393],[-1339.75,1075.75,0.48,18.75,1938],[986.25,-1604.25,0.51,22.0,4178],[2723.75,2290.25,0.37,5.25,797],[2852.75,2133.25,1.49,2076.5,909],[-1364.75,990.75,0.34,28.0,2007],[2434.25,-1120.75,0.32,8.0,3858],[2731.25,2311.25,0.53,5.25,780],[-171.25,2804.25,0.57,8.75,211],[2645.75,2411.75,0.29,9.0,685],[-686.25,2432.75,0.41,5.5,662],[3346.75,902.25,0.44,4.75,2055],[525.25,-1607.25,0.79,17.75,4182],[2781.25,-823.25,0.44,19.25,3532],[3353.25,982.75,0.36,4.0,2017],[-1305.75,1524.25,0.55,43.25,1285],[3354.25,1093.25,0.27,5.0,1910],[2534.75,-1112.75,0.35,26.5,3849],[2787.25,2340.75,0.32,21.0,755],[-616.25,-1103.75,0.33,12.75,3840],[24.75,2974.75,0.43,7.0,28],[2891.25,-764.75,0.9,497.25,3443],[2442.75,2679.25,0.43,16.0,326],[-395.25,2758.75,0.36,10.75,248],[-1437.25,1167.25,0.34,34.5,1788],[1890.25,-1534.75,1.65,22.75,4126],[3166.25,1843.75,0.33,39.0,1102],[2474.75,2690.75,1.02,48.75,308],[-410.25,2782.25,0.28,7.0,231],[3415.75,373.25,0.48,10.0,2489],[3205.75,1810.25,1.22,115.75,1110],[3187.75,-385.25,0.3,5.5,3085],[1218.75,-1738.75,0.55,13.5,4242],[3288.75,1641.25,0.48,186.75,1179],[-1427.25,1411.75,0.31,4.25,1456],[2594.75,-1158.25,0.44,29.0,3883],[-756.25,2534.25,0.49,47.5,513],[-426.25,2806.25,0.43,10.0,209],[718.75,-1757.25,0.74,8.0,4255],[-975.75,-843.75,0.31,7.25,3550],[-429.75,2811.75,0.4,4.5,202],[-506.75,-1295.75,0.38,50.25,3978],[-1441.75,1430.75,0.32,9.75,1429],[2616.25,-1165.25,0.32,63.0,3884],[1074.25,-1778.75,0.75,10.5,4266],[990.25,-1783.75,2.11,78.25,4272],[3071.75,-657.25,0.41,4.25,3325],[1252.75,-1781.75,0.35,10.75,4271],[2996.25,-801.25,0.31,12.5,3504],[-1570.25,816.75,0.4,9.5,2109],[1868.75,-1650.75,0.8,7.0,4203],[-1539.25,1183.25,0.25,5.5,1765],[3320.75,-263.75,0.25,35.5,2970],[1865.75,-1661.25,0.42,26.75,4207],[3011.75,2286.75,1.32,91.5,799],[1522.25,-1775.25,0.4,10.25,4265],[2445.25,-1371.25,0.29,8.25,4029],[3047.75,-784.25,0.38,10.75,3481],[-690.75,-1231.75,0.63,20.25,3930],[-365.75,-1467.75,0.33,14.25,4090],[2445.75,-1381.75,0.26,12.5,4035],[2302.25,-1480.75,0.43,5.5,4101],[-458.75,2885.75,0.45,8.0,120],[-459.75,-1420.25,0.32,11.75,4055],[-353.75,-1498.75,0.54,146.75,4104],[-461.25,-1431.75,0.65,32.75,4063],[-704.25,-1258.25,0.81,132.75,3961],[2554.75,-1334.75,0.35,40.5,4004],[3447.75,1541.25,0.37,7.5,1266],[2484.75,-1390.25,0.27,26.0,4038],[481.25,-1829.25,0.8,4.0,4297],[462.25,-1831.75,0.33,4.5,4298],[1608.75,-1805.25,0.25,4.0,4283],[2491.25,-1402.75,0.46,29.0,4044],[1620.25,-1810.25,0.43,39.5,4284],[-749.25,-1250.75,0.45,19.5,3952],[-1062.75,-932.25,0.31,4.75,3659],[2597.75,2805.25,0.62,14.75,210],[-509.75,-1446.75,0.39,19.75,4073],[-1672.75,647.25,0.33,15.0,2249],[-481.75,-1479.25,0.56,35.5,4098],[3101.75,-838.75,0.44,19.75,3546],[2841.75,-1145.25,0.26,8.25,3871],[3090.25,2327.75,0.44,45.25,763],[-817.25,-1238.75,0.28,15.25,3943],[3086.25,2355.75,0.95,386.75,741],[3296.25,-571.75,0.56,8.75,3240],[3576.75,1299.75,0.3,4.0,1568],[-570.25,-1449.25,0.34,20.0,4077],[2059.25,-1706.75,0.27,7.75,4231],[-1671.25,324.25,0.25,4.75,2520],[-1220.25,-816.25,0.31,8.75,3528],[-1009.75,-1077.75,0.32,8.0,3793],[-1115.75,2423.25,1.4,989.25,665],[-1464.75,1865.25,0.27,4.0,1095],[3082.75,2391.75,0.56,13.75,717],[-1098.75,2448.75,0.46,122.5,623],[-1175.25,-886.25,0.31,13.5,3599],[-1068.75,-1026.75,0.29,207.0,3743],[2113.25,-1707.25,0.29,5.25,4232],[-800.75,-1302.25,1.2,118.75,3979],[-1348.75,2130.25,0.27,7.25,920],[-743.75,-1372.75,0.29,8.0,4027],[-1334.25,-703.75,0.36,4.75,3365],[-1045.25,-1088.25,0.3,44.5,3810],[3207.25,-814.25,0.25,9.5,3527],[-839.25,-1308.75,0.26,16.25,3988],[3699.25,654.75,0.36,26.75,2236],[-1349.75,-710.75,0.3,6.0,3377],[-1138.75,2472.25,0.41,35.5,608],[-488.25,-1580.75,0.6,97.75,4165],[3176.25,-891.25,0.35,10.0,3609],[-1291.25,-814.25,0.31,13.5,3524],[1980.75,-1814.25,0.32,9.25,4289],[-798.25,-1366.75,0.58,36.5,4024],[-956.25,2694.75,2.44,128.0,303],[-1715.25,143.75,0.52,7.0,2618],[-1707.75,108.75,1.29,645.75,2641],[-968.75,2689.25,0.76,39.0,310],[-837.75,-1345.75,0.78,28.5,4010],[3503.75,-351.25,0.26,26.5,3051],[2431.25,-1605.25,0.25,6.0,4179],[3015.25,-1123.25,0.25,9.0,3860],[3443.25,1969.75,0.31,5.75,1025],[-1575.75,-345.25,0.53,8.5,3048],[-1543.75,1886.75,0.52,13.0,1082],[3185.75,-932.25,0.3,7.25,3660],[-1727.25,91.25,0.34,12.25,2677],[-1561.25,1874.75,0.28,4.25,1088],[-1605.75,-312.25,0.38,12.25,3020],[-1522.75,1965.75,0.58,29.0,1028],[3480.25,1944.75,0.34,6.5,1043],[-1374.25,-774.25,0.45,16.25,3465],[-1751.25,115.75,0.37,10.0,2647],[3546.75,-340.25,0.31,4.25,3046],[-1626.75,-306.25,0.43,14.25,3014],[3083.75,-1110.25,0.37,12.5,3851],[-1391.75,2249.25,0.28,12.5,826],[3645.25,-124.75,0.41,7.0,2867],[-1791.75,1249.75,0.47,9.75,1650],[-1176.75,-1087.25,1.53,167.5,3780],[3052.25,-1170.25,0.5,37.0,3893],[-1852.75,684.25,1.02,101.25,2189],[-1697.75,-194.75,0.42,8.25,2915],[3251.75,2401.75,0.33,27.25,694],[3764.25,304.25,0.43,4.5,2529],[3695.25,1490.75,0.82,13.5,1341],[3585.75,-346.25,0.39,9.0,3050],[-1438.75,-760.25,0.91,61.25,3437],[-1245.75,2506.75,0.31,101.25,555],[3222.25,2462.75,0.25,69.75,609],[3214.75,2477.75,0.27,4.0,599],[-1541.25,2066.25,0.28,58.75,954],[3122.25,2593.25,1.45,16.25,425],[-1555.25,2049.75,0.34,72.25,960],[-1720.25,-220.75,1.06,25.0,2933],[-1582.75,2017.75,0.68,133.25,977],[-1445.25,-796.25,0.47,4.25,3499],[-1262.25,2521.25,0.72,144.0,530],[2771.25,2963.25,0.34,10.0,43],[-1462.75,-788.75,0.33,4.25,3487],[-1289.75,2510.75,0.29,13.5,553],[3380.25,-843.25,0.48,4.75,3552],[-1319.75,2479.25,0.41,32.0,596],[3657.75,-303.75,0.39,203.5,2997],[-1565.75,-633.25,0.32,9.0,3301],[-1524.25,-710.25,0.4,7.25,3376],[-1908.75,537.75,0.71,9.75,2336],[3288.25,-994.75,0.58,11.25,3717],[-1305.75,2516.25,0.36,38.0,541],[-846.25,-1521.75,0.52,52.25,4118],[3557.75,2045.75,0.31,20.0,970],[3567.25,2028.25,0.27,8.25,980],[3258.75,2523.25,0.42,8.0,533],[-1547.25,-718.75,0.28,9.0,3388],[2877.75,2926.75,0.58,8.0,79],[3869.25,990.25,0.41,4.5,2011],[-1622.25,-593.75,0.28,10.5,3259],[-1553.25,-720.75,0.4,12.5,3392],[-1567.75,-697.25,0.29,5.25,3354],[-1568.75,-705.75,0.3,6.0,3369],[-1552.25,-739.75,0.34,4.0,3419],[-1783.25,-243.25,0.38,11.5,2959],[3857.75,1202.25,0.39,9.25,1740],[-1625.75,-614.75,0.58,8.5,3282],[-1953.75,826.75,0.58,44.5,2101],[3571.75,-606.75,0.3,4.0,3275],[3599.25,2019.25,0.47,5.75,993],[-979.25,2916.25,0.37,20.5,90],[-1934.75,368.75,0.47,12.75,2491],[-994.25,2904.75,0.35,6.0,102],[-1359.25,-1044.75,0.91,81.0,3754],[-872.25,-1547.75,0.31,8.25,4135],[-1857.25,-43.75,0.44,16.0,2808],[3463.75,-810.25,0.28,4.25,3519],[-1338.25,-1077.25,0.41,38.25,3792],[-1794.75,-248.25,0.41,8.75,2963],[3526.25,-708.25,0.7,28.25,3373],[-1636.25,-621.25,0.61,13.75,3286],[-1617.75,-664.75,0.31,8.5,3328],[3391.75,-937.25,0.26,5.0,3664],[-1806.75,-249.25,0.33,6.0,2962],[-1581.75,-747.75,0.35,20.0,3425],[3417.25,-918.25,0.29,20.5,3638],[3740.25,-293.75,0.52,5.0,2999],[-1813.75,-261.25,0.35,6.5,2969],[-1645.25,-644.75,0.3,5.5,3310],[3652.25,1985.25,0.35,46.75,1010],[-1889.25,-37.25,0.75,38.0,2798],[3561.25,-703.25,0.88,22.0,3364],[-1696.75,-560.25,0.43,18.0,3227],[3858.25,1407.25,0.29,7.25,1463],[3420.25,-940.25,0.26,14.5,3666],[-1983.75,1038.25,0.55,6.25,1967],[3444.25,-911.25,0.35,27.75,3627],[3816.25,1587.25,0.43,6.75,1232],[2196.25,-1979.75,0.65,12.0,4383],[3657.75,2044.75,0.58,70.75,966],[3044.25,2897.75,0.82,6.75,106],[-1386.25,2590.75,0.63,169.5,418],[3781.25,-320.25,0.64,8.5,3028],[-1020.25,-1522.25,0.29,6.25,4120],[3857.25,1587.75,0.95,35.5,1230],[3788.25,1805.75,0.25,6.5,1112],[-1017.75,-1533.75,0.32,4.0,4127],[3415.75,-1033.25,0.57,9.25,3750],[3671.75,-610.75,0.26,10.0,3277],[-1380.75,-1168.75,0.52,37.25,3888],[-1783.25,-525.75,0.49,63.0,3186],[3647.25,-682.75,0.67,22.0,3342],[-1695.75,-703.75,0.41,15.25,3363],[-1865.75,-329.75,0.43,6.5,3031],[-465.75,-1934.75,0.43,11.5,4360],[3289.25,2684.25,0.42,4.5,322],[3508.25,2396.25,0.33,4.25,712],[3881.25,1602.75,0.29,4.0,1217],[3627.25,2207.75,0.25,37.5,868],[-1464.75,2552.75,0.71,50.75,481],[-1502.75,-1034.75,0.54,18.75,3749],[3685.25,2103.75,0.42,7.75,940],[-545.25,-1906.25,0.82,16.25,4344],[3892.75,1595.75,0.6,5.5,1228],[3405.25,-1106.75,0.31,4.75,3846],[-1004.25,-1595.25,0.28,214.75,4173],[-1473.75,-1108.25,0.32,30.25,3842],[-1379.25,-1227.75,0.34,15.75,3929],[3637.75,-769.75,0.27,7.25,3457],[3984.75,1290.25,0.3,19.0,1577],[3561.75,2399.75,0.47,17.25,696],[-1704.75,-795.75,0.59,18.75,3497],[-1745.25,2199.75,0.44,5.75,882],[-1882.75,-443.75,0.26,11.25,3117],[-1308.75,2831.25,0.42,5.5,181],[3515.25,2520.25,0.39,4.25,537],[3560.25,2459.25,0.47,4.75,631],[3595.25,-940.75,0.35,4.0,3669],[-1435.75,-1243.75,0.44,54.5,3945],[3529.25,2510.25,0.42,4.75,556],[3704.25,2239.25,0.5,14.25,836],[-1451.25,-1246.75,0.41,4.25,3950],[3748.75,-704.75,0.43,21.75,3367],[-1466.75,-1228.25,0.52,124.25,3926],[3710.25,2246.75,0.53,9.5,830],[-1432.25,2751.25,0.36,45.75,251],[3291.25,2846.25,0.36,4.75,171],[3327.25,2810.25,0.65,54.5,203],[3611.25,2444.75,0.26,4.5,646],[-1744.25,-872.25,0.41,4.25,3579],[-988.75,-1754.25,2.28,130.25,4248],[3327.75,2848.25,0.51,97.5,161],[3607.75,2487.25,0.35,5.25,586],[-1792.25,2299.75,0.95,434.75,791],[-1688.75,2470.25,0.58,26.0,612],[-1488.75,2752.25,0.37,53.75,255],[-1750.25,-921.25,0.95,23.75,3640],[3471.75,2705.25,0.38,19.5,299],[3640.25,2471.25,0.5,6.75,611],[-1662.75,2529.25,0.36,479.0,486],[-1711.25,2457.25,0.29,36.75,630],[-939.25,-1820.75,1.16,37.25,4291],[-1487.25,2777.25,0.46,11.0,232],[-1729.25,2447.25,0.59,10.75,640],[-1493.75,-1310.75,0.32,28.75,3986],[-1731.75,2460.75,0.57,11.75,627],[-1038.75,-1780.75,0.65,8.5,4268],[-930.75,-1866.75,0.89,15.0,4321],[-1680.25,2568.25,0.41,17.75,461],[-1677.75,2574.25,0.29,6.25,453],[-1779.25,2433.25,0.9,266.75,658],[3456.25,-1335.25,0.39,19.75,4005],[-885.25,-1923.25,0.25,8.25,4357],[-981.25,-1858.75,0.33,14.0,4315],[-1392.75,-1494.75,0.3,6.25,4106],[-1923.25,2230.25,0.4,314.5,834],[3397.75,2913.75,0.52,9.5,96],[-1689.25,2624.25,0.51,246.5,383],[-1006.25,-1864.25,0.83,29.25,4316],[3411.75,2901.25,0.46,8.0,104],[3562.75,-1253.25,0.36,12.5,3955],[-997.25,-1876.25,0.54,47.0,4322],[-1557.25,2808.25,0.39,14.75,205],[-1911.25,2282.25,0.38,5.0,804],[-1826.75,2430.25,0.39,13.75,663],[-1829.75,2427.25,0.34,7.75,669],[-1738.75,-1106.25,0.69,11.5,3844],[-1867.25,2384.25,0.44,5.0,731],[-1868.75,2386.75,0.51,5.0,728],[-1722.75,2616.75,0.27,19.25,392],[-1718.75,2623.25,0.27,11.25,385],[-1043.75,-1866.75,0.31,19.0,4320],[-1870.75,2390.25,0.46,4.0,720],[3591.75,-1254.25,0.57,29.5,3956],[-1974.75,2203.75,0.38,43.5,873],[-1788.75,2531.25,0.28,18.0,516],[-1646.25,2733.25,0.29,11.25,274],[-1715.75,2639.25,0.27,53.0,359],[-1494.25,2921.25,0.36,10.0,87],[-1772.25,-1097.75,0.25,6.0,3830],[-1886.25,2381.25,0.29,22.0,733],[-1762.25,-1122.75,0.72,20.0,3859],[-1797.75,2548.75,0.26,21.0,490],[-1711.75,2678.25,0.31,15.5,325],[-1834.75,2497.75,0.3,60.5,568],[3629.75,-1260.75,0.38,27.5,3959],[-1951.75,2333.75,0.65,153.25,761],[-1790.25,2605.75,0.38,10.75,403],[-1579.25,-1427.75,0.32,25.75,4060],[-1715.75,2723.25,0.37,13.0,284],[-1592.25,2881.25,0.34,26.25,122],[-1957.75,2348.25,0.49,28.5,750],[-1708.75,2734.75,0.51,8.25,273],[3704.25,2659.25,0.26,5.0,352],[-1587.75,-1423.75,0.28,32.25,4057],[-1971.25,-870.75,0.92,15.75,3577],[-1071.75,-1930.25,0.26,15.25,4359],[-1620.25,2871.75,0.41,60.75,140],[3480.25,2976.25,0.32,7.75,26],[-1046.75,-1965.75,0.26,4.25,4375],[-1643.75,2873.75,0.29,7.25,139],[3504.75,2978.75,0.36,5.0,25],[3500.25,2986.25,0.43,4.25,19],[3717.25,2730.25,0.31,10.0,277],[-1576.25,2980.25,0.25,17.25,21],[-1218.25,-1876.25,0.96,23.5,4326],[-1690.75,2865.75,0.25,5.25,150],[-1690.75,2872.75,0.33,20.5,136],[-1664.75,2909.25,0.35,37.25,98],[-1686.75,2887.25,0.32,35.75,116],[-1652.25,2930.25,0.39,11.25,73],[-1681.25,2901.25,0.29,15.75,103],[-1678.75,2907.25,0.35,10.75,99],[-1674.75,2915.75,0.32,34.75,88],[-1684.25,2907.25,0.26,7.0,100],[-1667.25,2944.75,0.27,18.5,61],[-1967.75,2556.75,0.47,48.0,473],[-1782.25,2847.75,0.27,16.0,167],[-1774.75,-1421.25,0.83,29.0,4056],[-1398.75,-1877.75,0.43,19.75,4328],[-1515.25,-1784.75,2.15,2964.5,4243],[-1825.25,2923.75,0.4,13.5,81],[-1841.25,2953.25,0.43,11.75,56],[-1840.75,2963.75,0.28,14.0,39],[-1841.25,2978.25,0.29,33.5,13],[-1524.75,-1879.75,0.28,97.5,4323],[-1628.25,-1801.75,1.42,69.75,4279],[3979.25,2787.75,0.33,4.75,222],[-1806.25,-1657.25,0.63,76.75,4205],[-1941.25,2967.75,0.3,43.0,34],[-1668.75,-1848.75,0.32,6.0,4311],[3959.75,-1559.25,0.5,8.0,4153],[-1922.25,-1752.25,0.48,4.25,4249],[-1920.25,-1756.25,0.39,4.0,4253],[-1890.75,-1863.75,0.69,26.5,4319],[-1892.75,-1879.75,0.51,89.0,4329]];
+let currentProfile=null, sampleIndex=0, sinksEnabled=false, chosenDepth=null, visibleDepths=[];
+const fmt=(n,d=1)=>n.toLocaleString('it-IT',{maximumFractionDigits:d,minimumFractionDigits:d});
+function buildProfile(t){
+ let choices=Object.keys(profiles).filter(k=>k[0]===t.id);
+ if(!choices.length)return;
+ let card=$('#detail'),p=card.querySelector('p'),btn=document.createElement('button'),box=document.createElement('section');
+ btn.id='profile-button';btn.textContent='Profilo altimetrico';btn.setAttribute('aria-expanded','false');
+ box.id='cross';box.hidden=true;card.append(btn,box);
+ function open(k){
+  currentProfile=profiles[k];box.hidden=false;p.hidden=true;
+  btn.textContent='Descrizione';btn.setAttribute('aria-expanded','true');
+  if(Math.abs(cx-t.x)>t.span*.35||Math.abs(cy-t.y)>t.span*.35||scale<Math.min(w,h)/t.span*.85||scale>Math.min(w,h)/105){
+   cx=t.x;cy=t.y;scale=Math.min(w/t.span,h/(t.span*.8));inHome=false;limit()
+  }
+  let pts=currentProfile, last=pts.length-1, z=pts.map(r=>r[2]), hi=Math.max(...z), lo=Math.min(...z);
+  let u=i=>i*300/last,v=i=>6+55*(hi-z[i])/Math.max(.01,hi-lo);
+  let start=pts[0],distance=i=>Math.hypot(pts[i][0]-start[0],pts[i][1]-start[1]);
+  let title=k==='A_N'?'Cima → nord':k==='A_O'?'Cima → ovest':'Ovest → est';
+  let curve=z.map((a,i)=>u(i).toFixed(2)+','+v(i).toFixed(2)).join(' ');
+  box.innerHTML='<div class="phead"><b>'+title+'</b>'+(choices.length>1?'<button id="switch-dir">Verso '+(k==='A_N'?'ovest':'nord')+'</button>':'<small>Quota s.l.m.</small>')+'</div>'+
+  '<div class="trace"><svg aria-hidden="true" viewBox="0 0 300 68" preserveAspectRatio="none"><path d="M0 6H300M0 33H300M0 61H300" stroke="#bfd2c8" stroke-dasharray="3,3"/><polygon points="0,68 '+curve+' 300,68" fill="#0076681c"/><polyline points="'+curve+'" fill="none" stroke="#126259" stroke-width="2.3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><line id="read-line" y1="0" y2="68" stroke="#b14413" stroke-width="1.25"/><circle id="read-dot" r="4.3" stroke="white" fill="#bd4315"/></svg>'+
+  '<input type="range" min="0" max="'+last+'" step="1" id="sample" aria-label="Posizione sul profilo"></div><div class="phead"><span id="metre"></span><strong id="height"></strong></div>';
+  if(choices.length>1)$('#switch-dir').onclick=()=>open(choices.find(c=>c!==k));
+  let slider=$('#sample');
+  function move(i){
+   sampleIndex=i;slider.value=i;
+   $('#read-line').setAttribute('x1',u(i));$('#read-line').setAttribute('x2',u(i));
+   $('#read-dot').setAttribute('cx',u(i));$('#read-dot').setAttribute('cy',v(i));
+   $('#height').textContent='Quota '+fmt(z[i])+' m';
+   $('#metre').textContent=fmt(distance(i))+' / '+fmt(distance(last),1)+' m';
+   slider.setAttribute('aria-valuetext',$('#metre').textContent+', '+$('#height').textContent);
+   queue();
+  }
+  slider.oninput=()=>move(+slider.value);
+  slider.onpointermove=e=>{if(e.pointerType==='mouse'&&!e.buttons){let b=slider.getBoundingClientRect();move(Math.min(last,Math.max(0,Math.round((e.clientX-b.left)/b.width*last))))}};
+  move(k==='A_N'?64:Math.round(last/2));
+ }
+ btn.onclick=()=>{
+  if(box.hidden){open(choices[0]);return}
+  currentProfile=null;btn.textContent='Profilo altimetrico';p.hidden=false;box.hidden=true;btn.setAttribute('aria-expanded','false');queue()
+ }
+}
+$('#sinks').onclick=e=>{sinksEnabled=!sinksEnabled;chosenDepth=null;e.currentTarget.setAttribute('aria-pressed',sinksEnabled);queue()};
+function nearDepth(x,y){let best=Infinity,hit=null;for(let p of visibleDepths){let d=Math.hypot(p.x-x,p.y-y);if(d<=p.r+7&&d<best){best=d;hit=p.point}}return hit}
+function chooseDepth(x,y){chosenDepth=nearDepth(x,y);queue()}
+function drawExtra(){
+ let box=$('#cdepth');box.hidden=!sinksEnabled;visibleDepths=[];
+ if(sinksEnabled){
+  if(chosenDepth){let [x,y,z,area,id]=chosenDepth;
+   box.textContent='N. '+id+' · '+fmt(z,2)+' m di profondità · '+fmt(area,2)+' m²'+(id===2165?' · Artefatto X':'')
+  }else box.textContent='Conche grezze · seleziona un cerchio azzurro';
+  ctx.save();
+  for(let point of hollows){
+   const x=px(point[0]),y=py(point[1]),r=Math.max(2.5,Math.min(11,2.4+Math.sqrt(point[2])*2.4));
+   if(x<-12||y<-12||x>w+12||y>h+12)continue;
+   visibleDepths.push({x,y,r,point});
+   ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.strokeStyle=chosenDepth===point?'#ffcd42':'#024865';ctx.lineWidth=chosenDepth===point?3:1.2;ctx.fillStyle='#57dfffbb';ctx.fill();ctx.stroke()
+  }
+  ctx.restore()
+ }
+ if(currentProfile){
+  let [x,y]=currentProfile[sampleIndex];
+  ctx.save();ctx.beginPath();
+  for(let [a,b] of currentProfile)ctx.lineTo(px(a),py(b));
+  ctx.strokeStyle='#143831';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#ffcb55';ctx.lineWidth=2.7;ctx.stroke();
+  ctx.beginPath();ctx.arc(px(x),py(y),6.5,0,Math.PI*2);ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#bc4217';ctx.fill();ctx.restore()
+ }
+}
+
+function badge(t){return '<span class="badge" style="--b:'+t.color+'">'+t.id+'</span>'}
+function select(t,zoom=true){
+ active=t;currentProfile=null;chosenDepth=null;
+ if(zoom)history.replaceState(null,'','#'+t.id);
+ $('#mobilesel').value=t.id;
+ $('#detail').innerHTML='<div>'+badge(t)+'<h2>'+t.name+'</h2></div><span id="coord">'+geo(t.x,t.y)+'</span><p>'+t.text+'</p><button id="focus">Inquadra '+t.id+'</button>';
+ $('#focus').onclick=()=>select(active);
+ buildProfile(t);
+ document.querySelectorAll('#rows button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===t.id));
+ if(zoom){cx=t.x;cy=t.y;scale=Math.min(w/t.span,h/(t.span*.8));if(t.id==="D")cy=t.y-(h/2-Math.min(h/2,Math.max(161,(3000-t.y)*scale+12)))/scale;inHome=false;limit();queue()}
+}
+for(let t of data.sites){
+ let b=document.createElement('button');b.innerHTML=badge(t)+'<span>'+t.name+'</span><i>'+t.dist.toLocaleString('it-IT')+' m</i>';b.dataset.id=t.id;b.onclick=()=>select(t);$('#rows').append(b);
+ let opt=new Option(t.id+' · '+t.name+'  ('+t.dist+' m)',t.id);$('#mobilesel').append(opt)
+}
+$('#mobilesel').onchange=e=>select(data.sites.find(t=>t.id===e.target.value));
+$('#credits').onclick=$('#mobinfo').onclick=()=>$('#help').showModal();
+function px(x){return (x-cx)*scale+w/2}
+function py(y){return (cy-y)*scale+h/2}
+function mx(x){return cx+(x-w/2)/scale}
+function my(y){return cy-(y-h/2)/scale}
+function home(){cx=965;cy=1140;scale=Math.min(w/1650,h/1605);inHome=true;queue()}
+function fit(){cx=1e3;cy=500;scale=Math.min((w-30)/6000,(h-40)/5000);inHome=false;queue()}
+function limit(){cx=Math.max(-2000,Math.min(cx,4000));cy=Math.max(-2e3,Math.min(cy,3e3));scale=Math.max(Math.min((w-30)/6000,(h-40)/5000),Math.min(22,scale))}
+function zoom(z,u=w/2,v=h/2){let x=mx(u),y=my(v);scale*=z;limit();cx+=x-mx(u);cy+=y-my(v);inHome=false;limit();queue()}
+function queue(){if(!scheduled){requestAnimationFrame(paint);scheduled=true}}
+function resize(){ratio=Math.min(devicePixelRatio||1,2);w=frame.clientWidth;h=frame.clientHeight;cv.width=Math.round(w*ratio);cv.height=Math.round(h*ratio);if(inHome)home();else{limit();queue()}}
+new ResizeObserver(resize).observe(frame);
+function base(){
+ let shown=[];
+ for(let s of sheets){
+  let x=px(s.x),y=py(s.y),dw=scale*s.w,dh=scale*s.h;
+  if(s.t!==layer||x>=w||y>=h||x+dw<=0||y+dh<=0||!['small','hist','photo'].includes(s.key)&&scale*ratio<.39)continue;
+  shown.push(s);
+  if(!s.im){let im=s.im=new Image;im.onload=queue;im.onerror=()=>{s.failed=true;queue()};im.src=s.src}
+  if(s.im.complete&&s.im.naturalWidth){
+    let u=Math.round(x*ratio)/ratio,v=Math.round(y*ratio)/ratio;
+    ctx.drawImage(s.im,u,v,Math.round((x+dw)*ratio)/ratio-u,Math.round((y+dh)*ratio)/ratio-v)
+  }
+ }
+ const loading=shown.some(s=>!s.im.complete), broken=shown.some(s=>s.failed);
+ $('#loading').hidden=!loading&&!broken;
+ $('#loading').textContent=broken?'Dati parziali · ricarica la pagina':loading?'Caricamento…':'';
+ for(let s of sheets)if(s.im&&!shown.includes(s)&&!['small','hist','photo'].includes(s.key))s.im=null;
+}
+function paint(){
+ scheduled=false;
+ ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium';
+ base();
+ let showLines=lines&&px(1250)>0&&px(1100)<w&&py(1550)<h&&py(1400)>0&&scale>.8;
+ if(showLines)for(let [i,l] of data.lines.entries()){
+  ctx.save();ctx.beginPath();
+  for(let [x,y] of l.points)ctx.lineTo(px(x),py(y));
+  ctx.lineWidth=i?2.3:2.8;ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=l.color;
+  if(i)ctx.setLineDash(i===1?[8,6]:[1,6]);ctx.shadowColor=i?'white':'#1a1206';ctx.shadowBlur=3;ctx.stroke();ctx.restore()
+ }
+ drawExtra();
+ hit=[];
+ if(pins)for(let t of [...data.sites.filter(t=>t!==active),active]){
+  let x=px(t.x),y=py(t.y),r=t===active?15:12;
+  if(x<-8||y<8||x>w+8||y>h+8)continue;
+  let yy=y;
+  if(scale>1.3){
+   yy=y-32;
+   ctx.save();ctx.strokeStyle='white';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,yy);ctx.lineTo(x,y-4);ctx.stroke();ctx.lineWidth=2;ctx.strokeStyle=t.color;ctx.stroke();
+   ctx.beginPath();ctx.arc(x,y,4.5,0,2*Math.PI);ctx.strokeStyle='white';ctx.lineWidth=3.5;ctx.stroke();ctx.strokeStyle=t.color;ctx.lineWidth=2;ctx.stroke();ctx.restore()
+  }
+  let u=x,v=yy;
+  for(let i=0;i<8&&hit.some(a=>Math.hypot(u-a.x,v-a.y)<a.r+r+4);i++){u=x+Math.sin(i*Math.PI/4)*34;v=yy-Math.cos(i*Math.PI/4)*34}
+  if(u!==x||v!==yy){ctx.beginPath();ctx.moveTo(x,yy);ctx.lineTo(u,v);ctx.lineWidth=1.5;ctx.strokeStyle=t.color;ctx.stroke()}
+  ctx.save();ctx.shadowColor='#12281eab';ctx.shadowBlur=6;ctx.shadowOffsetY=2;ctx.fillStyle=t.color;
+  ctx.beginPath();ctx.arc(u,v,r,0,2*Math.PI);ctx.fill();ctx.shadowBlur=0;ctx.shadowColor='transparent';ctx.lineWidth=t===active?3:2;ctx.strokeStyle='#fffef9';ctx.stroke();
+  ctx.fillStyle='white';ctx.font='bold '+(t===active?15:13)+'px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t.id,u,v+1);ctx.restore();hit.push({x:u,y:v,r:r,t})
+ }
+ let len=1;for(let k of [.1,.2,.5,1,2,5,10,20,50,100,200,500,1e3,2e3,5e3])if(k*scale<Math.min(126,w*.26))len=k;
+ $('#bar i').style.width=len*scale+'px';$('#bar strong').textContent=len>=1e3?len/1e3+' km':len+' m';
+ $('#mode').textContent=['· Rilievo locale','· Ortofoto 2022','· 1853, posizione indicativa'][layer];
+ $('#notes').hidden=layer!==0;$('#legrow').hidden=!showLines;
+ $('#cursor').textContent='Centro  '+geo(cx,cy)
+}
+function setLayer(n){layer=n;for(let b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',+b.dataset.t===n);queue()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>setLayer(+b.dataset.t));
+$('#points').onclick=e=>{pins=!pins;e.currentTarget.setAttribute('aria-pressed',pins);queue()};
+$('#lines').onclick=e=>{lines=!lines;e.currentTarget.setAttribute('aria-pressed',lines);queue()};
+$('#home').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);select(data.sites[0],false);home()};
+$('#extent').onclick=()=>{select(active,false);fit()};$('#zplus').onclick=()=>zoom(1.6);$('#zminus').onclick=()=>zoom(1/1.6);
+function loc(e){let b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
+function test(x,y){return [...hit].reverse().find(a=>Math.hypot(a.x-x,a.y-y)<=a.r+5)}
+let ptr=new Map, tap=null;
+function pos(){let [a,b]=[...ptr.values()];if(!b)return [...a,1];return [(a[0]+b[0])/2,(a[1]+b[1])/2,Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))]}
+cv.addEventListener('pointerdown',e=>{const p=loc(e);cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,p);tap=ptr.size===1?p:null});
+cv.addEventListener('pointermove',e=>{
+ let [x,y]=loc(e);
+ if(!ptr.has(e.pointerId)){
+  let t=test(x,y);cv.style.cursor=(t||sinksEnabled&&nearDepth(x,y))?'pointer':'grab';cv.title=t?t.t.name:'';
+  let a=mx(x),b=my(y);$('#cursor').textContent= a>=-2000&&a<=4000&&b>=-2000&&b<=3000?'Cursore  '+geo(a,b):'Centro  '+geo(cx,cy);return
+ }
+ let [u,v,d]=pos();ptr.set(e.pointerId,[x,y]);let [U,V,D]=pos();
+ if(tap&&Math.hypot(tap[0]-x,tap[1]-y)>5)tap=null;
+ if(ptr.size>1)zoom(D/d,u,v);
+ cx-=(U-u)/scale;cy+=(V-v)/scale;inHome=false;limit();queue()
+});
+cv.addEventListener('pointerup',e=>{ptr.delete(e.pointerId);if(tap){let a=test(...loc(e));if(a)select(a.t);else if(sinksEnabled)chooseDepth(...loc(e))}tap=null});
+cv.addEventListener('pointercancel',e=>{tap=null;ptr.delete(e.pointerId)});
+cv.onpointerleave=()=>{$('#cursor').textContent='Centro  '+geo(cx,cy)};
+cv.ondblclick=e=>{if(!test(...loc(e)))zoom(2,...loc(e))};
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-Math.max(-1,Math.min(1,e.deltaY*(e.deltaMode?.04:.0028)))),...loc(e))},{passive:false});
+cv.onkeydown=e=>{
+ let v={'ArrowRight':[1,0],'ArrowLeft':[-1,0],'ArrowUp':[0,1],'ArrowDown':[0,-1]}[e.key];
+ if(v){e.preventDefault();cx+=v[0]*80/scale;cy+=v[1]*80/scale;limit();inHome=false;queue()}
+ else if(['+','=','-'].includes(e.key))zoom(e.key==='-'?1/1.6:1.6);else if(e.key==='Home')home()
+};
+select(active,false);setLayer(0);resize();
+function fromHash(){let t=data.sites.find(t=>t.id===location.hash.slice(1).toUpperCase());if(t)select(t)}
+fromHash();window.addEventListener('hashchange',fromHash);
+</script></body></html>

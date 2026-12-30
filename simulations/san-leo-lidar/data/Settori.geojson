@@ -1,0 +1,165 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "ID": "P",
+        "nome": "Quattro Venti",
+        "distanza_m": 0,
+        "nota": "Il punto indicato è sul pendio boscoso, a 618,6 m. La sommità locale è 22 m più a sud-est. Entro 50 m non emerge una conca chiusa che superi le soglie di analisi. Le fasce sul versante nord-ovest sono poco marcate."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.34888666,
+          43.89562219
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ID": "Q",
+        "nome": "Gradoni nel bosco",
+        "distanza_m": 99,
+        "nota": "A sud-ovest del punto iniziale si distinguono risalti paralleli che cambiano direzione insieme al versante. La spaziatura di circa 4–5 m lungo un profilo è compatibile con sistemazioni agrarie o forestali. Nessuna pianta chiusa riconoscibile."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.34796522,
+          43.89503524
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ID": "A",
+        "nome": "San Severino ovest",
+        "distanza_m": 783,
+        "nota": "Sotto gli alberi, un ripiano arcuato lungo circa 73 m aggira la cima a 640 m. È leggibile anche nel DTM ministeriale a 1 m. La vicinanza a un contatto geologico e a una faglia lascia aperta un’origine naturale. Possibile anche una pista, senza datazione."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.35201132,
+          43.90229225
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ID": "B",
+        "nome": "San Severino est",
+        "distanza_m": 878,
+        "nota": "La cima orientale raggiunge 658,2 m. Le descrizioni escursionistiche riferiscono qui una croce e resti di strutture. Si trova 231 m a est di A. Il modello non restituisce da solo una pianta certa dei ruderi."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.35488366,
+          43.90222137
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ID": "C",
+        "nome": "Rupe nordorientale",
+        "distanza_m": 543,
+        "nota": "Settore del crollo del 27 febbraio 2014, sul lato storico verso Sant’Igne. Prima della frana erano documentati anfratti naturali. Il simbolo indica il settore generale, senza localizzare una porta o un ingresso. Pareti e detriti instabili."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.34440584,
+          43.899281
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ID": "D",
+        "nome": "Conche nei gessi",
+        "distanza_m": 2209,
+        "nota": "Nel settore boscoso a nord di Gessi, quattro conche superano 2 m di profondità nel modello filtrato. La maggiore raggiunge circa 4,2 m. Le rocce gessose favoriscono il carsismo. La presenza di un passaggio sotterraneo resta indimostrata."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.34948978,
+          43.91548823
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ID": "E",
+        "nome": "Conca ai margini dei campi",
+        "distanza_m": 1725,
+        "nota": "Una conca larga circa 40 m e profonda 4,1 m ricade nelle Argille Azzurre secondo la carta geologica. Il toponimo Gessi non basta per dedurre che si tratti di una dolina. Origine incerta."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.34657527,
+          43.91104518
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ID": "F",
+        "nome": "Fortezza di San Leo",
+        "distanza_m": 260,
+        "nota": "Riferimento storico. Sotto il terzo piazzale sono documentate cisterne tramite indagini georadar e sondaggi. Il punto rappresenta la fortezza nel suo insieme. Nessun collegamento dimostrato con un tesoro."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.34615032,
+          43.89686206
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ID": "S",
+        "nome": "Sant’Igne",
+        "distanza_m": 1037,
+        "nota": "Il convento è un riferimento per l’antica direttrice settentrionale di accesso a San Leo. Il tracciato medievale e la posizione esatta della Porta di Sotto non si ricavano dal solo terreno attuale."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.34908188,
+          43.90495087
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "ID": "X",
+        "nome": "Anomalia scartata",
+        "distanza_m": 397,
+        "nota": "Il DTM indica un salto di oltre 50 m in corrispondenza della strada al margine del borgo. La forma triangolare, l’ortofoto e il confronto con l’altro modello suggeriscono un errore di interpolazione alla parete."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          12.34394181,
+          43.89561008
+        ]
+      }
+    }
+  ]
+}
