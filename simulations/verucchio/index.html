@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verucchio · Paesaggio e necropoli | Cristian Taccioli</title>
+<meta name="description" content="Verucchio e Villa Verucchio in 15 km² di rilievi LiDAR, voli storici e dati satellitari. Un esperimento su quattro necropoli dell’età del Ferro.">
+<meta property="og:image" content="https://tacc-code-tacclab.github.io/simulations/verucchio/preview.webp">
+<link rel="icon" href="../../favicon.svg"><link rel="preload" as="image" href="rilievo.webp">
+<link rel="stylesheet" href="stile.css"></head>
+<body>
+<header><a href="../#verucchio" aria-label="Torna alle simulazioni">← <span>Simulazioni</span></a><h1>Verucchio</h1><div>Valmarecchia <b> / </b> 15 km²</div><button id="info">Fonti e metodo</button></header>
+<main>
+<section id="map" aria-label="Atlante interattivo">
+<canvas id="cv" tabindex="0" aria-label="Carta del territorio. Usa le frecce per spostarti e i tasti più e meno per lo zoom. I punti sono selezionabili anche dall’elenco."></canvas>
+<div class="toolbar"><select id="layer" aria-label="Livello della mappa"><option value="rilievo">LiDAR · 2023</option><option value="oggi">Ortofoto · 2023</option><option value="nir">Infrarosso · 2023</option><option value="sat">Sentinel-2 · NDVI</option><option value="volo">Volo 1976–78</option><option value="gai">Volo GAI · 1954</option><option value="carta">Carta del 1853</option></select>
+<button id="duo" aria-pressed="false">Confronta</button><button id="points" aria-pressed="true">Siti</button></div>
+<div class="btns"><button id="plus" aria-label="Aumenta zoom">+</button><button id="minus" aria-label="Riduci zoom">−</button><button id="all" title="Mostra tutti i 15 km²" aria-label="Intera area">⛶</button><button id="hill" title="Inquadra il colle di Verucchio" aria-label="Torna al colle"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 20 10 5 15 14 18 9 23 20Z M7 11 10 13 13 11"/></svg></button></div>
+<div id="north">N<svg width="18" height="24" viewBox="0 0 18 24"><path fill="currentColor" d="M9 0L18 24L9 19L0 24Z"/></svg></div>
+<div id="state" role="status">Carico il terreno…</div>
+<div id="legend"></div><div id="foot"><span id="scale"></span><span id="credit"></span></div>
+<div id="split" hidden><label for="slice">Ortofoto 2023</label><input type="range" id="slice" aria-label="Separazione fra carte" min="3" max="97" value="50"><span id="right"></span></div>
+<div id="season" hidden><label for="month" id="when"></label><input type="range" id="month" min="0" max="4" value="0" aria-label="Volo Sentinel-2"></div>
+</section>
+<aside><nav aria-label="Sezioni"><button data-panel="luoghi" aria-pressed="true">Luoghi</button><button data-panel="paesaggio">Paesaggio</button><button data-panel="verifica">Verifica</button></nav>
+<div id="reading">
+<section id="luoghi">
+<div class="k">Età del Ferro · Verucchio e Villa</div>
+<h2>Le necropoli sul colle</h2>
+<p>Il terreno conserva una forma che distingue le aree funerarie? Esplora i siti documentati e confrontali con il paesaggio di oggi.</p>
+<div class="key"><i></i> Necropoli del test <i class="other"></i> Altri contesti</div>
+<div id="list"></div>
+<button class="call" data-go="verifica">Come è andata la prova? <span>→</span></button>
+</section>
+<section id="scheda" hidden></section>
+<section id="paesaggio" hidden>
+<div class="k">Dal colle al fondovalle</div><h2>Il pianoro e i versanti</h2>
+<p>Nella prima età del Ferro, a Pian del Monte si abitava. Sui fianchi del colle si seppellivano i defunti. La sezione unisce tre punti documentati e mostra il rilievo attuale. Non ricostruisce una strada antica.</p>
+<div class="box"><div class="pair"><b>Lavatoio</b><b>Il Doccio</b><b>Moroni</b></div>
+<svg id="profile" role="img" aria-label="Sezione spezzata dal Lavatoio al Doccio e a Moroni. Dal primo sito si sale di circa 90 metri." viewBox="0 0 320 108"></svg>
+<input type="range" min="0" max="200" id="walk" value="100" aria-label="Posizione sul profilo"><div id="z" class="pair"></div><small>Scala verticale amplificata · 201 campioni</small></div>
+<h3>Dove vale il confronto?</h3>
+<p>In <b>286 dei 5.684 punti</b> della griglia, quota e pendenza sono simili ad almeno una delle quattro necropoli del colle. La griglia mostra la percentuale di questi punti in ogni quadrato di 500 m.</p>
+<button class="call" id="grid" aria-pressed="false">Mostra la griglia territoriale</button><p id="cell" aria-live="polite"></p>
+<p>Le aree con pochi analoghi richiedono un confronto diverso. <b>Cella Nera</b> è l’esempio più chiaro. La scheda VE45 documenta una tomba della prima età del Ferro sul terrazzo fluviale. Qui la pendenza media è di 1,3°, contro 10,8–13,9° sul colle.</p>
+<h3>Villa Verucchio nel tempo</h3>
+<p>I voli del 1954 e del 1976–78 mostrano la trama dei campi nella piana. Oggi la attraversano strade, lotti residenziali e capannoni. Un confine di campo scomparso può ancora produrre una linea nella vegetazione. Nella carta del 1853 sono possibili scarti di posizione.</p>
+<button class="call" id="villa">Confronta la piana con il 1976–78 →</button>
+<h3>Il caso di Ghiarino</h3>
+<p>Nel 1881 nel podere Giuccioli emersero manufatti villanoviani e frammenti di ossa combuste. La scheda comunale di segnalazione VE9 considera plausibile un contesto funerario e indica una localizzazione approssimativa. Naso e colleghi discutono l’attribuzione all’età del Ferro. La segnalazione resta fuori dal campione e non è stata trasformata in un punto preciso.</p>
+<p><a href="https://comune.verucchio.rn.it/wp-content/uploads/2024/07/PSC-Archeo_Testo-01_Schedatura-delle-evidenze-storico-archeologiche.pdf#page=210" target="_blank" rel="noopener">Segnalazione VE9, p. 209</a> · <a href="https://iris.unina.it/retrieve/486ff43b-99b8-44c3-8397-fbf55e911301/02%20Naso%20et%20alii.pdf#page=16" target="_blank" rel="noopener">Naso et al., nota 45</a></p>
+</section>
+<section id="verifica" hidden>
+<div class="k">Archeologia predittiva · Prova pilota</div><h2>Riconoscere un sito escluso</h2>
+<p>Il modello impara da tre necropoli. Prova poi a distinguere la quarta necropoli da nove terreni di quota e pendenza simili. A turno ogni sito resta fuori dall’addestramento.</p>
+<label class="k" for="model">Scegli i dati del modello</label>
+<select id="model"><option>LiDAR e immagini aeree</option><option>Solo LiDAR</option><option>Solo immagini aeree</option></select>
+<div id="scores" aria-live="polite"></div>
+<h3>Che cosa abbiamo imparato?</h3>
+<p>Nessuna delle tre versioni ha superato la media attesa per caso. Il risultato non giustifica una mappa della probabilità di trovare tombe. I quattro siti sono pochi e vicini fra loro, e una superficie moderna può conservare i segni di scavi, strade o coltivazioni.</p>
+<p>Usando il secondo riferimento di Lippi (VE36) al posto di VE35 e scegliendo nuovamente i confronti, il modello completo supera 5 confronti su 36. Lo stesso sito non entra mai sia nell’addestramento sia nella verifica.</p>
+<h3>Una questione di scala</h3>
+<p>Alle Pegge il pozzetto della tomba 3 aveva un diametro di 85 cm, meno della larghezza di due celle del modello. A Lippi la scheda VE35 riporta depositi fra circa 0,60 e 5 m sotto il piano di campagna. Il LiDAR misura la superficie. Anche in presenza di sepolture il terreno può sembrare uniforme.</p>
+<div class="downloads"><a href="contesti.csv" download>Dati del test</a><a href="verifica.py" download>Codice Python</a><button class="more">Metodo e fonti</button></div>
+</section></div></aside></main>
+<dialog id="about" aria-labelledby="title"><div class="cap"><b>VERUCCHIO · APPUNTI DI RICERCA</b><form method="dialog"><button aria-label="Chiudi">×</button></form></div><article>
+<h2 id="title">Dati e metodo</h2>
+<p>Analisi esplorativa del 30 dicembre 2026. Area rettangolare di 3 × 5 km in RDN2008 / UTM 32N, EPSG 7791. Est da 773.000 a 776.000 m, nord da 4.874.000 a 4.879.000 m. Il nord è quello del reticolato.</p>
+<h3>Che cosa rappresentano i punti</h3>
+<p>I riferimenti provengono dalle schede pubbliche di Paola Poli ed Elena Rodriguez per il Comune di Verucchio (2017). Rappresentano contesti, senza definire i confini di scavo o la posizione delle singole tombe. Ogni scheda rimanda alla pagina di origine. Il pianoro e i versanti sono interpretati in base alle evidenze pubblicate. Il profilo descrive il terreno del 2023.</p>
+<p><a href="https://comune.verucchio.rn.it/wp-content/uploads/2024/07/PSC-Archeo_Testo-01_Schedatura-delle-evidenze-storico-archeologiche.pdf">Inventario storico-archeologico</a> · <a href="https://comune.verucchio.rn.it/wp-content/uploads/2024/07/PSC-Archeo_Testo-04_Relazione-sulle-potenzialita-archeologiche-del-territorio.pdf">Carta delle potenzialità, relazione e Catasto Gregoriano a p. 6</a> · <a href="https://bbcc.regione.emilia-romagna.it/dettaglio-ra?s_id=267031">PatER, Le Pegge, tomba 3</a> · <a href="https://www.museoarcheologicoverucchio.it/percorsi-tattili/">Museo di Verucchio, Lippi 40 e 40bis</a> · <a href="https://iris.unina.it/retrieve/486ff43b-99b8-44c3-8397-fbf55e911301/02%20Naso%20et%20alii.pdf#page=16">Valmarecchia Survey Project</a>.</p>
+<h3>Cartografia e immagini</h3>
+<p>Regione Emilia-Romagna, <a href="https://creativecommons.org/licenses/by/4.0/deed.it">CC BY 4.0</a>. Mosaici, ritagli, ombreggiatura e riduzione per il web. Il <a href="https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/altimetria/layer-60">DTM RER 2023–24</a> ha passo 0,5 m. Le 15 tessere locali contengono 60 milioni di celle e riportano voli di marzo e aprile 2023. Le ortofoto <a href="https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/cartografia-di-base/immagini/layer-14">RGB</a> e <a href="https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/cartografia-di-base/immagini/layer-13">infrarosso vicino</a> hanno pixel nativo medio di 20 cm. Per le misure di colore sono state richieste immagini a 50 cm e poi mediate a 1 m. La carta ombreggiata è visualizzata a 1 m e le ortofoto recenti a circa 1,43 m.</p>
+<p><a href="https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/cartografia-di-base/cartografia-storica/layer">Carta del 1853</a> · <a href="https://geoportale.regione.emilia-romagna.it/servizi/servizi-ogc/elenco-capabilities-dei-servizi-wms/cartografia-di-base/service-37">WMS RER 1976–78</a> · <a href="https://geoportale.regione.emilia-romagna.it/applicazioni-gis/regione-emilia-romagna/cartografia-di-base/immagini/foto-aeree-del-volo-igmi-gai-1954-1955">Volo IGMI-GAI 1954–55</a>. Il livello GAI dipende dal servizio regionale. Se non risponde, si può consultare il volo sul portale collegato o scegliere il volo 1976–78. La documentazione catastale è usata solo come riscontro storico, senza georeferenziare singole particelle.</p>
+<h3>Vegetazione in cinque date</h3>
+<p>Contains modified Copernicus Sentinel data (2023). <a href="https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a">Sentinel-2 L2A, Earth Search</a>, tessera 32TQP. NDVI = (B08 − B04) / (B08 + B04), pixel di 10 m. Per questi prodotti il catalogo indica offset già applicato. Si mantengono le classi SCL 4 e 5, con maschera a 20 m ricampionata al vicino più prossimo. Il grigio indica dati esclusi. La mediana comprende suoli nudi e superfici costruite. Ciclo delle colture, raccolta, ombre e stress idrico modificano gli indici. I dati satellitari sono un controllo descrittivo separato dal classificatore.</p>
+<h3>Selezione e verifica</h3>
+<p>Misure in dischi di raggio 35 m attorno ai punti VE10, VE11, VE25 e VE35 e a 5.684 centri su griglia di 50 m, con margine di 75 m. Un centro è confrontabile quando (Δquota / 20 m)² + (Δpendenza / 3°)² ≤ 1 rispetto ad almeno un sito. La griglia territoriale aggrega questo criterio in quadrati di 500 m. Non rappresenta i vincoli del Comune.</p>
+<p>Per i controlli si escludono i centri a meno di 100 m dai riferimenti comunali geocodificati. Si seleziona a rotazione il vicino più simile per ogni gruppo, mantenendo 100 m fra i centri scelti. Lo scarto massimo è di 11,7 m in quota e 1,4° in pendenza. I controlli sono luoghi di confronto senza verifica di assenza archeologica.</p>
+<p>Quattro variabili dal terreno, campionato ogni metro dopo filtraggio a 50 cm. Si calcolano la deviazione standard della pendenza, quella del residuo fra filtri gaussiani a 0,5 e 2 m, la media e la deviazione standard del residuo fra superficie a 2 m e doppia media mobile di lato 18,5 m. Le cinque variabili fotografiche sono media e deviazione standard del contrasto fra i canali rossi delle immagini NIR e RGB, normalizzato sulla somma più uno, deviazione standard del verde e due deviazioni standard della luminosità dei voli GAI e 1976–78, richiesti a 1,25 m. I colori elaborati dal servizio non equivalgono a riflettanze calibrate.</p>
+<p>Il classificatore ordina le dieci finestre escluse secondo la differenza fra distanze quadratiche dai due centroidi, dopo standardizzazione sulle 30 finestre di addestramento. La prova di permutazione riassegna una sola etichetta positiva per gruppo, ripetendo l’intera validazione per le 10.000 combinazioni. La frequenza riportata è un riferimento descrittivo condizionato ai gruppi. La vicinanza geografica e la selezione dei controlli limitano l’inferenza. Le 100 repliche di sensibilità cambiano l’ordine dei siti e sorteggiano i confronti fra quelli ammissibili.</p>
+<p>Per verificare la novità di un rinvenimento servirebbero gli archivi della Soprintendenza e riscontri archeologici. Le ricerche sul campo, comprese le indagini geognostiche di ricerca, seguono le <a href="https://ica.cultura.gov.it/concessioni-di-ricerca/">procedure del Ministero della Cultura</a>.</p>
+<div class="downloads"><a href="contesti.csv" download>40 contesti · CSV</a><a href="verifica.py" download>Ripeti il test · Python</a><a href="satellite.csv" download>NDVI · CSV</a><a href="risultati.json" download>Risultati · JSON</a></div></article></dialog>
+<noscript>Attiva JavaScript per la carta. <a href="contesti.csv">Scarica i dati del confronto.</a></noscript>
+<script src="atlante.js"></script></body></html>
