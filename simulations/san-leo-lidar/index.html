@@ -131,6 +131,61 @@ dialog .dismiss button{font-size:20px;line-height:1;padding:6px 9px}
 @media(max-width:340px){#bottom span:nth-child(2):after{font-size:9px;}header{gap:4px}#mobilesel{max-width:55%}}
 #detail #coord{display:block}
 #detail #coord:has(+p[hidden]){display:none}
+#arc-open{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:650;line-height:1.3;width:100%;margin:7px 0 9px;color:#08544c;border-block:1px solid var(--l);padding:8px 0}
+#arc-open:after{content:"→";font-size:17px;line-height:1}
+#detail>p[hidden]+#arc-open{display:none}
+#arc-study{width:735px;max-width:95vw;max-height:90dvh;padding:0;overscroll-behavior:contain}
+#arc-study .arc-top{position:sticky;top:0;background:#f4f4ec;display:flex;align-items:center;justify-content:space-between;z-index:5;padding:9px 26px;border-bottom:1px solid #d5ded6}
+#arc-study .arc-top button{font:22px/1 Arial;width:34px;height:34px;padding:0}
+#arc-study article{padding:24px 30px 32px}
+#arc-study h2{font-size:32px;padding:0}
+#arc-study h3{margin:0 0 10px;font-size:26px;line-height:1.15;letter-spacing:-.02em}
+#arc-study h4{margin:18px 0 4px;font-size:16px;line-height:1.3}
+#arc-study p{font-size:15px;line-height:1.55;margin:6px 0 13px}
+#arc-study .intro{font-size:16px;margin:12px 0}
+#arc-study section{margin-top:24px;border-top:1px solid var(--l);padding-top:20px;scroll-margin-top:57px;outline:none}
+#arc-study .arc-tabs{display:flex;gap:7px;flex-wrap:wrap}
+#arc-study .arc-tabs button{font-size:13px;font-weight:600;background:#e1ebe4;color:#154e47;padding:8px 13px}
+#arc-study .arc-tabs button:hover{background:#c9e2d5}
+#arc-study figure{margin:17px 0;border-radius:8px;padding:12px 16px 14px;border:1px solid #d5dfd9;background:#fff}
+#arc-study .arc-map{position:relative}
+#arc-study .arc-map img,#arc-study svg{display:block;width:100%;height:auto}
+#arc-study #arc-overlay{position:absolute;inset:0}
+#arc-study figcaption{font-size:12px;color:#4c6059;line-height:1.48;margin:6px 0 0}
+#arc-study .arc-key,#arc-read,#arc-study .arc-chart label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:600}
+#arc-study .arc-key i{display:inline-block;width:19px;height:4px;background:#d55814;margin:0 5px 3px 0;border-radius:2px}
+#arc-study .arc-key label{cursor:pointer;display:flex;align-items:center;gap:4px;padding-block:6px}
+#arc-study input{accent-color:#03655c}
+#arc-check{width:16px;height:16px}
+#arc-study .arc-chart .arc-key span:first-child{margin-right:auto}
+#arc-study .leg-n{color:#00665f}
+#arc-study .leg-o{color:#a04b16}
+#arc-slide{width:100%;height:22px;cursor:ew-resize;margin:2px 0}
+#arc-d,#arc-read{font-family:var(--mono)}
+#arc-study details{padding:12px 14px;border-radius:8px;background:#eef2ec}
+#arc-study details p{font-size:14px;margin:12px 0 0}
+#arc-study summary{font-weight:600;cursor:pointer;font-size:14px}
+#arc-study .arc-time{margin-left:4px;padding-left:17px;border-left:1px solid #b1c6b8}
+#arc-study .arc-time h4{position:relative;margin:22px 0 5px}
+#arc-study .arc-time h4:before{content:"";position:absolute;left:-23px;top:5px;width:10px;height:10px;border-radius:99px;background:#147361;box-shadow:0 0 0 4px var(--bg)}
+#arc-study .arc-time p{margin-bottom:5px}
+#arc-study .arc-time a{font-size:13px}
+#arc-study .arc-note{margin:23px 0 16px;background:#f4eee3;border-left:3px solid #b65b24;padding:13px 15px;font-size:14px}
+@media(min-width:761px) and (max-height:790px){#rows{min-height:75px}aside{overflow:auto}}
+@media(max-width:760px){#arc-open{font-size:12.5px;margin:5px 0 7px;padding:6px 0}}
+@media(max-width:540px){
+ #arc-study{max-height:94dvh;max-width:96vw}
+ #arc-study .arc-top{padding:6px 14px}
+ #arc-study article{padding:16px 14px 22px}
+ #arc-study h2{font-size:27px}
+ #arc-study h3{font-size:23px}
+ #arc-study p,#arc-study .intro{font-size:14px}
+ #arc-study figure{padding:9px}
+ #arc-study .arc-tabs{gap:5px}
+ #arc-study .arc-tabs button{font-size:12px;padding:8px 9px}
+ #arc-study .arc-key,#arc-read,#arc-study .arc-chart label{font-size:12px;gap:4px}
+ #arc-study .arc-key i{width:12px;margin:0 3px 2px 0}
+}
 </style></head>
 <body>
 <aside>
@@ -156,6 +211,75 @@ dialog .dismiss button{font-size:20px;line-height:1;padding:6px 9px}
 </div>
 <div id="bottom"><span id="cursor"></span><span>Regione Emilia-Romagna · CC BY 4.0</span><span>EPSG 7791</span></div>
 </main>
+<dialog id="arc-study" aria-labelledby="arc-title">
+<div class="arc-top"><span class="eyebrow">Monte San Severino · A</span><form method="dialog"><button autofocus aria-label="Chiudi la scheda">×</button></form></div>
+<article>
+<h2 id="arc-title">L’arco sotto la cima occidentale</h2>
+<p class="intro">L’ipotesi più plausibile è un <strong>gradino naturale del versante</strong>. Una pista o una sistemazione del bosco potrebbe averne rimodellato una parte. L’indizio più interessante è a nord, dove il terreno risale dopo un breve incavo.</p>
+<div class="arc-tabs"><button data-jump="arc-terrain">Profili</button><button data-jump="arc-ideas">Ipotesi</button><button data-jump="arc-history">Storia e fonti</button></div>
+<figure id="arc-fig">
+<div class="arc-map">
+<img src="data:image/png;base64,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" width="980" height="520" alt="Carta del 2000. La quota 639,8 si legge a ovest, la croce e la quota 657,5 a est.">
+<svg viewBox="0 0 980 520" aria-hidden="true" id="arc-overlay">
+<polyline points="268.9,386.4 265.3,384.9 264.0,381.0 261.5,378.4 259.2,375.6 257.6,372.3 256.6,368.7 254.3,365.9 253.2,362.5 251.2,359.5 249.9,356.2 248.1,353.0 247.2,349.6 246.4,346.1 248.2,342.2 247.2,338.8 247.0,335.3 248.2,331.8 248.3,328.4 248.1,324.9 246.8,321.2 247.5,317.7 248.4,314.2 250.0,311.0 251.8,308.0 253.8,305.0 254.2,301.3 256.5,298.6 257.9,295.3 259.9,292.4 262.1,289.7 264.5,287.0 266.9,284.5 269.5,282.1 271.9,279.4 274.4,276.8 277.1,274.3 279.9,271.9 282.9,269.7 285.5,266.5 289.0,265.1 292.6,263.9 295.8,261.1 299.4,259.1 303.4,259.6 307.3,259.2 311.2,259.0 315.0,258.9 318.9,259.7" stroke="#fff9ee" fill="none" stroke-width="14" stroke-linecap="round"/>
+<polyline points="268.9,386.4 265.3,384.9 264.0,381.0 261.5,378.4 259.2,375.6 257.6,372.3 256.6,368.7 254.3,365.9 253.2,362.5 251.2,359.5 249.9,356.2 248.1,353.0 247.2,349.6 246.4,346.1 248.2,342.2 247.2,338.8 247.0,335.3 248.2,331.8 248.3,328.4 248.1,324.9 246.8,321.2 247.5,317.7 248.4,314.2 250.0,311.0 251.8,308.0 253.8,305.0 254.2,301.3 256.5,298.6 257.9,295.3 259.9,292.4 262.1,289.7 264.5,287.0 266.9,284.5 269.5,282.1 271.9,279.4 274.4,276.8 277.1,274.3 279.9,271.9 282.9,269.7 285.5,266.5 289.0,265.1 292.6,263.9 295.8,261.1 299.4,259.1 303.4,259.6 307.3,259.2 311.2,259.0 315.0,258.9 318.9,259.7" stroke="#d55814" fill="none" stroke-width="8" stroke-linecap="round"/>
+<g fill="#00665f"><path d="M338 351L315 333" stroke="white" stroke-width="12"/><path d="M338 351L315 333" stroke="currentColor" stroke-width="5"/><circle cx="358" cy="374" r="31" stroke="white" stroke-width="5"/></g>
+<g fill="#934517"><path d="M854 362L875 330" stroke="white" stroke-width="12"/><path d="M854 362L875 330" stroke="#934517" stroke-width="5"/><circle cx="839" cy="387" r="31" stroke="white" stroke-width="5"/></g>
+<g fill="white" font-family="Arial,sans-serif" font-size="35" font-weight="bold" text-anchor="middle"><text x="358" y="386">A</text><text x="839" y="399">B</text></g>
+</svg></div>
+<div class="arc-key"><span><i></i>Traccia LiDAR · 73 m</span><label><input id="arc-check" type="checkbox" checked> Mostra traccia</label></div>
+<figcaption><a target="_blank" rel="noopener" href="https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/cartografia-di-base/cartografia-tecnica/layer-3">Carta tecnica della Valmarecchia</a>, 1:10.000, Regione Marche, 2000. Distribuzione Regione Emilia-Romagna, <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/deed.it">CC BY 4.0</a>. Ritaglio con annotazioni e traccia del 2022.</figcaption>
+</figure>
+<p><strong>Le due cime distano 231 m.</strong> L’arco aggira A, a 640 m di quota, da sud-ovest a nord. La croce disegnata sulla carta è sul punto B, circa 18 m più alto. Il <a target="_blank" rel="noopener" href="https://www.cairimini.it/wp-content/uploads/2021/01/Monte_Gregorio_Monte_Penna_del_Gesso_Il_Sentiero_delle_Cenge.pdf#page=1">CAI Rimini</a> colloca la croce a 658 m. Alla stessa quota <a target="_blank" rel="noopener" href="https://www.trekking.it/itinerari/san-leo-perla-della-valle-del-marecchia/">Trekking.it</a> segnala ruderi e riferisce una tradizione di culto e fortificazione. È una descrizione escursionistica. Per attribuire una funzione o una data ai resti occorrerebbe un riscontro archeologico.</p>
+<button id="arc-both">Confronta A e B sul LiDAR</button>
+<section id="arc-terrain" tabindex="-1">
+<h3>Il bordo cambia lungo l’arco</h3>
+<p>Guardando la forma dall’alto si nota una curva regolare. In sezione, a <b>nord</b> il terreno risale di circa <b>62 cm</b> in 4,5 m. A <b>ovest</b> c’è appena un accenno di risalita, circa <b>7 cm</b> in 1 m, poi il pendio riprende a scendere.</p>
+<figure class="arc-chart">
+<div class="arc-key"><span>Dislivello in metri</span><span class="leg-n">● Nord</span><span class="leg-o">◆ Ovest</span></div>
+<svg id="arc-plot" viewBox="0 0 420 187" role="img" aria-label="Profili del terreno verso nord e verso ovest, allineati a 31,5 metri dalla cima. La risalita è più evidente a nord."></svg>
+<label for="arc-slide">Distanza dalla cima <strong id="arc-d"></strong></label>
+<input id="arc-slide" type="range" min="48" max="80" step="1" value="72">
+<div id="arc-read" aria-live="polite"></div>
+<figcaption>Muovi il cursore per leggere le quote. Ogni curva è riferita alla propria quota a 31,5 m dalla cima. Per rendere visibili i piccoli dislivelli, la scala verticale è dilatata allo stesso modo per entrambe le curve.</figcaption>
+</figure>
+<p>Solo <b>18 sezioni su 49</b> mostrano una risalita di almeno 20 cm dopo un leggero filtraggio. Nel modello ministeriale a 1 m la curva resta leggibile, ma il bordo settentrionale si distingue molto meno. Le misure in centimetri descrivono il modello regionale e vanno interpretate con cautela.</p>
+<details><summary>Come sono state ricavate le misure</summary>
+<p>Dal <a target="_blank" rel="noopener" href="https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/altimetria/layer-3">DTM regionale del 2022</a>, con celle da 50 cm, sono stati estratti 49 raggi ogni 3° nel settore scelto a vista, da 220° fino a 4° oltre il nord della griglia. Il tratto analizzato copre quindi 144°, meno di un semicerchio completo.</p>
+<p>Tra 23 e 39 m dalla cima si è cercato il minimo del rilievo locale, ottenuto per differenza tra due filtri gaussiani con σ di 0,55 e 4 m. Il minimo indica un cambio di forma e può trovarsi anche su un pendio che continua a scendere. La traccia passa a 27–31 m dalla cima e cambia quota da 631,2 a 634,9 m.</p>
+<p>Un cerchio adattato ai punti con il metodo dei minimi quadrati ha raggio 31,5 m e centro circa 4 m a est della cima. Lo scarto quadratico medio radiale è circa 0,4 m. Il settore e l’intervallo di ricerca vincolano il risultato. La regolarità, da sola, non dimostra un progetto umano.</p>
+<p>Il grafico usa i profili originali ogni 50 cm. Per il conteggio sulle 49 direzioni si è invece filtrato il terreno con σ di 0,5 m, cercando la massima risalita entro 7 m verso l’esterno da un punto compreso entro 2 m dalla traccia. Senza filtro 19 profili raggiungono la soglia di 20 cm. Con σ di 1 m il numero scende a 14. La soglia è esplorativa e le sezioni adiacenti sono correlate.</p>
+<div class="links"><a href="data/Arco_A.csv" download>Traccia · CSV</a><a href="data/Sezioni.csv" download>Profili · CSV</a><a href="data/Arco_e_geologia.geojson" download>Geologia · GeoJSON</a></div>
+</details></section>
+<section id="arc-ideas" tabindex="-1">
+<h3>Tre spiegazioni a confronto</h3>
+<h4>1 · Un gradino prodotto dall’erosione</h4>
+<p>La <a target="_blank" rel="noopener" href="https://geoportale.regione.emilia-romagna.it/servizi/servizi-ogc/elenco-capabilities-dei-servizi-wms/informazioni-geoscientifiche/geologia/service">carta geologica regionale</a> colloca tutti i 49 punti nelle arenarie stratificate di Monte Aquilone, parte della Formazione del Monte Fumaiolo (MFUb). Di questi, 38 cadono a meno di 10 m da un contatto fra unità geologiche o da una faglia. Strati che si consumano a velocità diverse possono lasciare un gradino curvo attorno alla cima. La vicinanza è indicativa, perché a scala 1:10.000 i limiti geologici sono approssimati.</p>
+<h4>2 · Una pista o un margine lavorato</h4>
+<p>Uno scavo sul lato a monte con accumulo di terra a valle spiegherebbe il bordo più evidente a nord. Nella <a target="_blank" rel="noopener" href="https://ctr.regione.marche.it/Cartografia/CartaTecnicaNumerica/267050_2D_Plot4C.pdf">carta a colori del 2000, sezione 267050 Tausano</a>, un limite di vegetazione passa a ovest della quota 639,8. Segue solo in parte l’andamento della curva. Il percorso segnato passa fra le due cime. Manca un raccordo chiaro tra quel percorso e il ripiano.</p>
+<h4>3 · Un fossato o una postazione difensiva</h4>
+<p>Il tratto settentrionale ha un incavo e un piccolo rialzo esterno, compatibili anche con un’opera in terra. Sul lato occidentale il rialzo quasi scompare. Non si riconoscono un circuito chiuso, un terrapieno continuo o una pianta muraria. Una sistemazione parziale resta possibile, ma l’ipotesi di una fortificazione ha meno riscontri.</p>
+</section>
+<section id="arc-history" tabindex="-1">
+<h3>Che cosa documentano le fonti</h3>
+<div class="arc-time">
+<h4>715–731 e 962–963 · La rupe di San Leo</h4>
+<p>Daniele Sacco e Alessandro Tosarelli collocano il monastero intitolato a San Severino sul sasso di Montefeltro. Descrivono poi la permanenza di Berengario II nella fortezza di San Leo e l’assedio di Ottone I. Il nome del santo ricorre anche sul monte vicino, ma nessuno dei due episodi consente di datare l’arco. Nelle fonti esaminate manca un legame con il tesoro del re.</p>
+<a target="_blank" rel="noopener" href="https://caiscuola.cai.it/wp-content/uploads/2021/04/sacco-leo.pdf#page=18">La fortezza di Montefeltro, 2016, pp. 18–19</a>
+<h4>1300 · Sant’Igne e le vie di accesso</h4>
+<p>Il nome Santegna compare in una pergamena del 17 maggio 1300, secondo una ricostruzione storica locale. Lo stesso studio descrive una via verso San Leo attraverso il Monte San Severino, la Biforca e Tausano. È un indizio della frequentazione del crinale. La pergamena attesta il nome del luogo. Il percorso preciso in prossimità di A rimane incerto.</p>
+<a target="_blank" rel="noopener" href="https://www.montefeltronline.it/wp-content/uploads/sites/3/2026/02/MONTEFELTRO-febbraio_2026.pdf#page=28">Il convento di Sant’Igne, Montefeltro, febbraio 2026, p. 28</a>
+<h4>22 settembre 1860 · L’artiglieria a San Severino</h4>
+<p>Il rapporto sulla presa di San Leo documenta l’arrivo del convoglio d’artiglieria a San Severino e i lavori per preparare le batterie. Gli obici furono collocati sul colle di Casa Nuova, i mortai su un colle a nord del forte. Il rapporto distingue il percorso di avvicinamento dalle postazioni di tiro. Non consente di localizzare una batteria sull’arco A.</p>
+<a target="_blank" rel="noopener" href="https://www.esercito.difesa.it/comunicazione/editoria/Rivista-Militare/archivio/Documents/1861/1861-tomo4-testo.pdf#page=140">Rapporto intorno all’attacco ed alla presa del forte di San Leo, Rivista Militare Italiana, 1861, tomo IV, doc. 20, pp. 274–276</a>
+<h4>2010 · Le carte del Comune</h4>
+<p>La tavola 5.12 del Piano regolatore segnala un luogo archeologico a Sant’Igne, circa 380 m a nord-ovest di A. Sulle due cime mancano i simboli di luoghi archeologici e manufatti di valore storico. La tavola 5.6 classifica il crinale come emergenza geologica e non vi indica grotte principali. Piccoli anfratti o resti non censiti possono sfuggire a queste carte.</p>
+<a target="_blank" rel="noopener" href="https://www.comune.san-leo.rn.it/amministrazione/documenti_e_dati/documenti_di_programmazione_e_rendicontazione/documento_15.html">Comune di San Leo, PRG, tavole 5.12 e 5.6</a>
+</div>
+<p class="arc-note"><b>Come verificare l’ipotesi della pista.</b> Il confronto più utile sarebbe con mappe catastali storiche e fotografie aeree storiche con scarsa copertura arborea, per cercare un proseguimento della traccia oltre l’arco. Una ricognizione archeologica non invasiva potrebbe poi distinguere uno strato di roccia affiorante da un riporto di terra. Il LiDAR misura la superficie e non vede gallerie sotterranee.</p>
+</section>
+<form method="dialog"><button>Torna alla mappa</button></form>
+</article></dialog>
 <dialog id="help" aria-labelledby="modal-title"><form method="dialog" class="dismiss"><button aria-label="Chiudi">×</button></form>
 <h2 id="modal-title">San Leo sotto il bosco</h2>
 <div class="links"><a href="San_Leo_LiDAR.pdf" target="_blank" rel="noopener">Relazione PDF · 7 pagine</a><a href="data/San_Leo.kml" download>Google Earth · KML</a></div>
@@ -164,6 +288,7 @@ dialog .dismiss button{font-size:20px;line-height:1;padding:6px 9px}
 <p>Il pulsante <b>Profilo</b> apre le sezioni altimetriche disponibili. Trascina il cursore sul grafico per seguire la quota sulla mappa. Il comando <b>Conche</b> mostra 900 depressioni rilevate automaticamente, alcune dovute a strade, edifici o errori del modello. Seleziona un cerchio azzurro per misurarne profondità e superficie.</p><p>Il fondo LiDAR combina ombreggiatura, pendenza e rilievo locale con una tinta altimetrica indicativa. Le celle misurano 50 cm. L’ortofoto ha un dettaglio variabile secondo l’area. La carta ottocentesca in scala 1:50.000 si presta al confronto tra luoghi, con possibili scarti di posizione.</p>
 <p>I simboli sono riferimenti per la lettura del terreno. Il tratto arancione è un’interpretazione della forma presso A. Le due linee viola sono estratti della carta geologica regionale. Il modello non data le forme e non dimostra l’esistenza di un tesoro. Le aree di frana e le cavità possono essere pericolose. Questa carta non è una guida di accesso.</p>
 <p>Il nord è quello del reticolato RDN2008 / UTM 32N. Coordinate geografiche WGS84. Le distanze sono in linea d’aria dal punto P. Per il metodo e le verifiche storiche si rimanda alla relazione.</p>
+<p><a id="guide-arc" href="#A-storia">L’arco di San Severino · Ipotesi e fonti storiche →</a></p>
 <h3>Berengario II a San Leo</h3>
 <p>Nel 962 Berengario II si rifugiò a San Leo. Alla fine dell’assedio di Ottone I il re fu deportato in Baviera. Secondo il <a target="_blank" rel="noopener" href="https://www.comune.ortasangiulio.no.it/Guidaalpaese?IDCat=8740&amp;IDPagina=56540">Comune di Orta San Giulio</a>, Willa aveva portato il tesoro del palazzo di Pavia sull’isola di San Giulio, dove Ottone se ne impadronì. Non ci sono riscontri che colleghino le forme osservate a un deposito di preziosi.</p>
 <h3>Misure e dati aperti</h3>
@@ -207,7 +332,7 @@ const data={
       "lon": 12.352011,
       "dist": 783,
       "span": 180,
-      "text": "Sotto gli alberi, un ripiano arcuato lungo circa 73 m aggira la cima a 640 m. È leggibile anche nel DTM ministeriale a 1 m. La vicinanza a un contatto geologico e a una faglia lascia aperta un’origine naturale. Possibile anche una pista, senza datazione.",
+      "text": "L’arco di 73 m è compatibile con un gradino naturale del versante, forse rimodellato per una pista. Il bordo è rialzato a nord e quasi assente a ovest. I ruderi segnalati dalle guide sono sulla cima B.",
       "color": "#00665F"
     },
     {
@@ -219,7 +344,7 @@ const data={
       "lon": 12.354884,
       "dist": 878,
       "span": 200,
-      "text": "La cima orientale raggiunge 658,2 m. Le descrizioni escursionistiche riferiscono qui una croce e resti di strutture. Si trova 231 m a est di A. Il modello non restituisce da solo una pianta certa dei ruderi.",
+      "text": "La croce e i ruderi descritti dalle guide si trovano sulla cima orientale, a 658 m. L’arco si trova sull’altra cima, 231 m a ovest. Le fonti consultate non stabiliscono un legame fra i due luoghi.",
       "color": "#A04B16"
     },
     {
@@ -645,6 +770,13 @@ function select(t,zoom=true){
  $('#detail').innerHTML='<div>'+badge(t)+'<h2>'+t.name+'</h2></div><span id="coord">'+geo(t.x,t.y)+'</span><p>'+t.text+'</p><button id="focus">Inquadra '+t.id+'</button>';
  $('#focus').onclick=()=>select(active);
  buildProfile(t);
+ if(t.id==='A'||t.id==='B'){
+  let read=document.createElement('button');read.id='arc-open';
+  read.textContent=t.id==='A'?'Ipotesi e fonti storiche':'Le due cime e le fonti storiche';
+  read.setAttribute('aria-haspopup','dialog');read.setAttribute('aria-controls','arc-study');
+  read.onclick=showStudy;$('#detail p').after(read)
+ }
+ if(innerWidth<=760)$('aside').scrollTop=0;
  document.querySelectorAll('#rows button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===t.id));
  if(zoom){cx=t.x;cy=t.y;scale=Math.min(w/t.span,h/(t.span*.8));if(t.id==="D")cy=t.y-(h/2-Math.min(h/2,Math.max(161,(3000-t.y)*scale+12)))/scale;inHome=false;limit();queue()}
 }
@@ -750,6 +882,66 @@ cv.onkeydown=e=>{
  else if(['+','=','-'].includes(e.key))zoom(e.key==='-'?1/1.6:1.6);else if(e.key==='Home')home()
 };
 select(active,false);setLayer(0);resize();
-function fromHash(){let t=data.sites.find(t=>t.id===location.hash.slice(1).toUpperCase());if(t)select(t)}
+const arcDialog=$('#arc-study');
+function showStudy(){
+ if(!arcDialog.open)arcDialog.showModal();
+ arcDialog.scrollTop=0;
+ history.replaceState(null,'','#'+active.id+'-storia');
+}
+arcDialog.onclose=()=>{
+ if(/^#[ab]-storia$/i.test(location.hash))history.replaceState(null,'','#'+active.id)
+};
+for(const btn of arcDialog.querySelectorAll('[data-jump]')){
+ btn.onclick=()=>{
+  const section=document.getElementById(btn.dataset.jump);
+  section.focus({preventScroll:true});section.scrollIntoView({block:'start'});
+ }
+}
+$('#arc-check').onchange=e=>$('#arc-overlay').style.visibility=e.target.checked?'visible':'hidden';
+$('#arc-both').onclick=()=>{
+ arcDialog.close();
+ if(!pins)$('#points').click();
+ if(!lines)$('#lines').click();
+ setLayer(0);select(data.sites.find(t=>t.id==='A'));
+ cx=1306;cy=1485;scale=Math.min(w/440,h/330);inHome=false;limit();queue()
+};
+function compareSlopes(){
+ const plot=$('#arc-plot'),slider=$('#arc-slide');
+ const curves=[['Nord','A_N','#00665F'],['Ovest','A_O','#a04b16']];
+ const u=i=>39+(i-48)*11.25,v=a=>82-25*a,z=(k,i)=>profiles[k][i][2];
+ let chart='<g fill="#4a625c" font-family="Arial,sans-serif" font-size="13">';
+ for(let d=-2;d<=2;d++){
+  chart+='<path d="M39 '+v(d)+' H399" stroke="'+(d?'#dce4df':'#8ba299')+'"/><text x="29" y="'+(v(d)+4)+'" text-anchor="end">'+(d>0?'+':'')+d+'</text>';
+ }
+ for(let i=48;i<=80;i+=8){
+  chart+='<text x="'+u(i)+'" y="174" text-anchor="middle">'+i/2+' m</text>';
+ }
+ chart+='<path d="M'+u(63)+' 13 V150" stroke="#718982" stroke-dasharray="4 4"/>';
+ for(let [name,k,color] of curves){
+  const pts=Array.from({length:33},(_,i)=>u(i+48)+','+v(z(k,i+48)-z(k,63))).join(' ');
+  chart+='<polyline stroke="'+color+'" stroke-width="2.8" stroke-linejoin="round" fill="none" points="'+pts+'"/>';
+ }
+ plot.innerHTML=chart+'</g><path id="arc-bar" d="M0 10V151" stroke="#153c39"/><circle id="arc-A_N" r="5" stroke="white" stroke-width="1.6" fill="#00665f"/><path id="arc-A_O" d="M0 -5L5 0L0 5L-5 0Z" fill="#a04b16" stroke="white" stroke-width="1.5"/>';
+ function draw(){
+  let i=+slider.value;
+  $('#arc-bar').setAttribute('transform','translate('+u(i)+' 0)');
+  $('#arc-d').textContent=fmt(i/2)+' m';
+  $('#arc-read').innerHTML=curves.map(([name,k,col])=>{
+   $('#arc-'+k).setAttribute('transform','translate('+u(i)+' '+v(z(k,i)-z(k,63))+')');
+   return '<span style="color:'+col+'">'+name+' '+fmt(z(k,i),2)+' m</span>';
+  }).join(' ');
+  slider.setAttribute('aria-valuetext',$('#arc-d').textContent+' dalla cima, '+$('#arc-read').textContent);
+ }
+ slider.oninput=draw;draw();
+}
+compareSlopes();
+function fromHash(){
+ const key=location.hash.slice(1).toUpperCase(),study=/^[AB]-STORIA$/.test(key);
+ const t=data.sites.find(t=>t.id===(study?key[0]:key));
+ if(!study&&arcDialog.open)arcDialog.close();
+ if(t)select(t);
+ if(study)showStudy();
+}
+$('#guide-arc').onclick=e=>{e.preventDefault();$('#help').close();select(data.sites.find(t=>t.id==='A'));showStudy()};
 fromHash();window.addEventListener('hashchange',fromHash);
 </script></body></html>
