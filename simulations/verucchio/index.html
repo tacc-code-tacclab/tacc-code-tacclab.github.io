@@ -33,7 +33,7 @@ form.onsubmit=async e=>{
  e.preventDefault();if(!crypto.subtle){msg.textContent='Apri il sito in HTTPS con un browser aggiornato.';return}
  go.disabled=true;msg.textContent='Apertura dello studio…';
  try{
-  const path='studio.bin',bytes=await get(path);
+  const path='studio-r2.bin',bytes=await get(path);
   const input=await crypto.subtle.importKey('raw',enc.encode(pw.value.trim()),'PBKDF2',false,['deriveKey']);
   pw.value='';pw.type='password';show.textContent='Mostra';
   const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes.slice(0,16),iterations:600000},input,{name:'AES-GCM',length:256},false,['decrypt']);
